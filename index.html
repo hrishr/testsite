@@ -29,7 +29,9 @@
       <nav class="sb-nav">
         <button id="navcards" class="nav on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg><span class="lbl">Leave Cards</span><span class="tip">Leave Cards</span></button>
         <button id="navcred" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span class="lbl">Leave Credits</span><span class="tip">Leave Credits</span></button>
+        <button id="navavail" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2"/></svg><span class="lbl">Total Leave Available</span><span class="tip">Total Leave Available</span></button>
         <button id="navapply" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="lbl">Apply for Leave</span><span class="tip">Apply for Leave</span></button>
+        <button id="navapplied" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Leave Applied</span><span class="tip">Leave Applied</span></button>
         <button id="navadm" class="nav" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="lbl">Manage Admin Roles</span><span class="tip">Manage Admin Roles</span></button>
       </nav>
       <div class="sb-bottom">
@@ -99,14 +101,25 @@
        </div>
      </div>
 
+     <div id="availView" hidden>
+       <h3 class="vt">TOTAL LEAVE AVAILABLE</h3>
+       <p id="availAsOf" class="hint"></p>
+       <div id="availBody"></div>
+     </div>
+
+     <div id="appliedView" hidden>
+       <h3 class="vt" id="appliedTitle">LEAVE APPLIED</h3>
+       <p id="appliedHint" class="hint">Your saved copies of the leave you applied for. Open one to view it, or print it again.</p>
+       <div id="appliedBody"></div>
+     </div>
+
      <div id="applyView" hidden>
        <div class="atools">
-         <button id="newApp" class="btn ghost">+ New application</button>
-         <button id="submitApp" class="btn">Submit application</button>
+         <button id="newApp" class="btn ghost">+ New form</button>
+         <button id="submitApp" class="btn">Save &amp; Print</button>
          <button id="printApp" class="btn ghost">Print</button>
          <span id="appMsg"></span>
        </div>
-       <div id="appList" class="years" hidden></div>
        <form id="appForm" class="cs6" autocomplete="off" onsubmit="return false"><fieldset id="appFs"></fieldset></form>
      </div>
     </div>

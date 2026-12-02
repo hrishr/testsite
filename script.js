@@ -265,7 +265,7 @@ const TYPES = [["Vacation Leave","Sec. 51, Rule XVI, Omnibus Rules Implementing 
 const tx = (name, ph = "") => `<input type="text" name="${name}" placeholder="${ph}">`;
 const cb = (name, val, label, cite = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}${cite ? ` <small>(${cite})</small>` : ""}</span></label>`;
 const cbl = (name, val, label, line, ph = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}</span>${tx(line, ph)}</label>`;
-const sign = (n, p, label) => `<span class="u full"></span><input type="text" class="bn" name="${n}"><input type="text" class="bp" name="${p}"><div>${label}</div>`;
+const sign = (n, p, label, ph1, ph2) => `<span class="u full"></span><input type="text" class="bn" name="${n}" placeholder="${ph1}"><input type="text" class="bp" name="${p}" placeholder="${ph2}"><div>${label}</div>`;
 const U = (c = "") => `<span class="u ${c}"></span>`;
 function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   $("appFs").innerHTML = `
@@ -300,13 +300,13 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
       <div class="off"><span class="u full"></span><div>(Authorized Officer)</div></div></div>
     <div><div class="hl">7.B&nbsp; RECOMMENDATION</div><label class="cb"><input type="checkbox" disabled><span>For approval</span></label>
       <label class="cb"><input type="checkbox" disabled><span>For disapproval due to</span>${U("grow")}</label>${U("full ml")}${U("full ml")}${U("full ml")}
-      <div class="off">${sign("officerName", "officerPos", "(Authorized Officer)")}</div></div>
+      <div class="off">${sign("officerName", "officerPos", "(Authorized Officer)", "e.g. Juan D. Dela Cruz", "e.g. Program Chairperson")}</div></div>
   </div>
   <div class="two">
     <div><div class="hl">7.C&nbsp; APPROVED FOR:</div><div class="ap">${U("s")} days with pay</div><div class="ap">${U("s")} days without pay</div><div class="ap">${U("s")} others (Specify)</div></div>
     <div><div class="hl">7.D&nbsp; DISAPPROVED DUE TO:</div>${U("full ml")}${U("full ml")}${U("full ml")}</div>
   </div>
-  <div class="fin"><div class="w">${sign("officialName", "officialPos", "<b>(Authorized Official)</b>")}</div></div>`;
+  <div class="fin"><div class="w">${sign("officialName", "officialPos", "<b>(Authorized Official)</b>", "e.g. Maria S. Santos, PhD", "e.g. Vice President for Academic Affairs")}</div></div>`;
 }
 buildForm();
 const appForm = () => $("appForm");

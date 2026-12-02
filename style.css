@@ -123,51 +123,6 @@ input:disabled,select:disabled{color:inherit;opacity:1;-webkit-text-fill-color:v
 }
 @media print{.sidebar{display:none!important}.main{display:block}}
 
-/* ---- Application for Leave (CS Form No. 6) ---- */
-@page card{size:landscape;margin:10mm}
-@page form{size:portrait;margin:10mm}
-.card.panel{page:card}.cs6{page:form}
-.atools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-#appMsg{font-size:13px;font-weight:600;color:var(--g1)}
-.cs6{background:#fff;color:#000;border:1px solid #b9d4b6;border-radius:10px;padding:14px;font-size:12px;max-width:900px}
-.cs6 fieldset{border:0;padding:0;margin:0;min-width:0}
-.cs6 .hd{display:flex;gap:12px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px}
-.cs6 .hd img{width:62px;height:62px}
-.cs6 .hd small{display:block;line-height:1.35;font-size:10px}
-.cs6 .csf{margin-left:auto;font-size:10px;text-align:right}
-.cs6 h2{text-align:center;margin:10px 0 8px;font-size:18px}
-.cs6 .g{display:grid;border:1px solid #000;margin-top:-1px}
-.cs6 .g>div{padding:6px 8px;border-right:1px solid #000;min-width:0}.cs6 .g>div:last-child{border-right:0}
-.cs6 .c2{grid-template-columns:1fr 1fr}.cs6 .c3{grid-template-columns:1fr 1fr 1fr}.cs6 .c12{grid-template-columns:1fr 2fr}
-.cs6 .sec{border:1px solid #000;margin-top:-1px;text-align:center;font-weight:700;padding:4px;background:#e8f3e5}
-.cs6 .nm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.cs6 .nm span{font-size:10px}
-.cs6 input[type=text],.cs6 input[type=date],.cs6 input[type=number]{border:0;border-bottom:1px solid #000;background:transparent;font:12px inherit;width:100%;padding:3px 2px;min-width:0}
-.cs6 label.o{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
-.cs6 label.o small{color:#444;font-size:9px}
-.cs6 label.o input[type=text]{flex:1}
-.cs6 .sub{font-style:italic;margin:8px 0 2px}
-.cs6 .mt{display:block;margin-top:14px}
-.cs6 .sig{margin-top:26px;text-align:center}
-.cs6 .sig span{display:block;border-bottom:1px solid #000;font-weight:700;min-height:18px}
-.cs6 .sig small,.cs6 .off small{display:block}
-.cs6 .u{display:inline-block;border-bottom:1px solid #000;min-width:100px;height:14px}
-.cs6 .u.s{min-width:50px}.cs6 .u.grow{flex:1}
-.cs6 .ln{margin:6px 0}
-.cs6 .off{margin-top:22px;text-align:center}.cs6 .off .u{display:block;margin:0 auto 2px;width:80%}
-.cs6 .off.c{margin:18px auto 4px;width:300px}
-.cs6 .cr{border-collapse:collapse;width:100%;margin:8px 0}
-.cs6 .cr th,.cs6 .cr td{border:1px solid #000;padding:3px 5px;font-size:11px;height:20px}
-.cs6 .blank{height:64px}
-.cs6 input:disabled{opacity:1}
-@media print{
-  .atools,#appList{display:none!important}
-  .cs6{border:0;padding:0;max-width:none;font-size:10px;border-radius:0}
-  .cs6 input[type=text],.cs6 input[type=date],.cs6 input[type=number]{font-size:11px;font-weight:600}
-  .cs6 input[type=date]::-webkit-calendar-picker-indicator{display:none}
-}
-@media(max-width:800px){.cs6 .c2,.cs6 .c3,.cs6 .c12{grid-template-columns:1fr}.cs6 .g>div{border-right:0;border-bottom:1px solid #000}}
-
 /* ---- leave credits ---- */
 .vt{margin:0 0 4px;letter-spacing:2px}
 .cred{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:12px 0 16px}
@@ -185,10 +140,6 @@ table.ent td{text-align:left;padding:8px;border-color:#cfe2cc}
 @media print{#creditsView{display:none!important}}
 
 /* ---- fixes + new views ---- */
-.cs6 .cr{min-width:0!important;width:100%;table-layout:fixed;margin:8px 0}
-.cs6 .cr th,.cs6 .cr td{text-align:center;padding:3px 4px}
-.cs6 .cr th:first-child,.cs6 .cr td:first-child{width:36%}
-.cs6 .g>div{overflow:hidden}
 table.lst{min-width:0;font-size:13px}
 table.lst th{text-align:left;padding:8px;background:#e8f3e5}
 table.lst td{text-align:left;padding:8px;border-color:#cfe2cc}
@@ -198,3 +149,58 @@ table.lst tfoot td{font-weight:700;background:#f3f9f1}
 .bigtot{background:linear-gradient(135deg,#0e2a1b,#133a27);color:#fff;border-radius:12px;padding:18px;margin:12px 0}
 .bigtot h4{margin:0;font-size:12px;letter-spacing:1px}.bigtot .big{font-size:46px;font-weight:800;line-height:1.1}
 @media print{#availView,#appliedView{display:none!important}}
+
+/* ---- Application for Leave: copy of CS Form No. 6 (Rev. 2020) ---- */
+.atools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#appMsg{font-size:13px;font-weight:600;color:var(--g1)}
+.csf6{background:#fff;color:#000;font:13px Arial,Helvetica,sans-serif;max-width:880px;border:1px solid #b9d4b6;border-radius:6px;padding:8px 10px}
+.csf6 fieldset{border:0;margin:0;padding:0;min-width:0}
+.csf6 .rev{font-style:italic;font-weight:700;font-size:11px;line-height:1.25}
+.csf6 .hd{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:0 0 8px}
+.csf6 .hd .l{display:flex;align-items:center;gap:6px}.csf6 .hd .l img{height:82px;width:auto}
+.csf6 .hd .r img{height:66px;width:auto}
+.csf6 .hd .c{text-align:center;line-height:1.4}
+.csf6 .hd .t1{font-weight:700;font-size:14px}.csf6 .hd .t2{font-weight:700;font-style:italic;font-size:14px}.csf6 .hd .t3{font-weight:700;font-style:italic;font-size:13px}
+.csf6 .hd h1{margin:12px 0 0;font-size:25px;letter-spacing:.3px}
+.csf6 .rw{border-top:1px solid #000;padding:6px 4px}
+.csf6 .one{display:grid;grid-template-columns:33% 67%;gap:8px}
+.csf6 .nm{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:2px 10px;align-items:end}
+.csf6 .nm .c{text-align:left}
+.csf6 .three{display:grid;grid-template-columns:1.5fr 2fr 1.3fr;gap:14px}.csf6 .three .ln,.csf6 .one .p{min-width:0}
+.csf6 .hl{font-size:13.5px}.csf6 .hl.ind{margin:14px 0 0 24px}.csf6 .gap{height:10px}
+.csf6 .sbar{border-top:3px double #000;border-bottom:3px double #000;text-align:center;font-weight:700;font-size:16px;padding:3px 0}
+.csf6 .two{display:grid;grid-template-columns:55% 45%;border-bottom:1px solid #000}
+.csf6 .two>div{padding:6px 6px 8px;display:flex;flex-direction:column;min-width:0}.csf6 .two>div+div{border-left:1px solid #000}
+.csf6 .ln{display:flex;align-items:flex-end;gap:6px;margin:8px 0 2px}.csf6 .ln.lg{margin:16px 0 2px}.csf6 .ln.mid{justify-content:center;margin:12px 0}
+.csf6 input[type=text],.csf6 input[type=date],.csf6 input[type=number]{border:0;border-bottom:1px solid #000;border-radius:0;background:transparent;font:inherit;padding:2px 3px;min-width:0;flex:1;width:100%}
+.csf6 .nm input,.csf6 .one>.p>input{padding:3px}
+.csf6 .cb{display:flex;align-items:center;gap:6px;margin:6px 0;line-height:1.2;cursor:pointer}
+.csf6 .cb small{font-size:8.5px}.csf6 .cb input[type=text]{margin-left:2px}
+.csf6 input[type=checkbox]{-webkit-appearance:none;appearance:none;width:14px;height:14px;border:1px solid #000;margin:0;flex:none;background:#fff;position:relative;cursor:pointer;border-radius:0}
+.csf6 input[type=checkbox]:checked::after{content:"\2713";position:absolute;left:1px;top:-4px;font-size:15px;font-weight:700}
+.csf6 .it{font-style:italic;margin:9px 0 2px}
+.csf6 .u{display:inline-block;border-bottom:1px solid #000;height:14px;min-width:48px}
+.csf6 .u.w{width:46%}.csf6 .u.s{width:56px;margin-right:4px}.csf6 .u.grow{flex:1}
+.csf6 .u.full{display:block;width:100%}.csf6 .u.ml{margin-top:18px}
+.csf6 .ap{margin:7px 0}
+.csf6 .off{margin-top:auto;padding-top:22px;text-align:center}
+.csf6 .off .sg{border-bottom:1px solid #000;min-height:18px;font-weight:700;padding-top:6px}
+.csf6 .off .u.full{margin-bottom:2px}
+.csf6 .crt{border-collapse:collapse;width:100%;min-width:0!important;table-layout:fixed;margin:2px 0 6px}
+.csf6 .crt td{border:1px solid #000;text-align:center;padding:4px;height:27px;font-size:13px}
+.csf6 .crt td.nb{border-top:1px solid #000}
+.csf6 .fin{text-align:center;padding:36px 0 4px}.csf6 .fin .u{display:block;width:270px;margin:0 auto 3px}
+.csf6 input:disabled{opacity:1}
+@media print{
+  .atools,#appList{display:none!important}
+  .csf6{border:0;border-radius:0;padding:0;max-width:none;font-size:10.5px;zoom:.84}
+  .csf6 .hl{font-size:11px}.csf6 .hd h1{font-size:20px;margin-top:6px}.csf6 .hd .l img{height:64px}.csf6 .hd .r img{height:52px}
+  .csf6 .nm input,.csf6 .one>.p>input{border-bottom:0}
+  .csf6 input[type=text],.csf6 input[type=date],.csf6 input[type=number]{font-weight:700;font-size:11px}
+  .csf6 input[type=date]::-webkit-calendar-picker-indicator{display:none}
+  .csf6 input::placeholder{color:transparent}
+  .csf6 .cb{margin:4px 0}.csf6 .it{margin:6px 0 1px}.csf6 .ln{margin:6px 0 1px}
+  .csf6 .fin{padding-top:24px}.csf6 .off{padding-top:14px}.csf6 .u.ml{margin-top:13px}
+  .csf6 .crt td{height:22px;font-size:11px}
+}
+@media(max-width:800px){.csf6 .one,.csf6 .three,.csf6 .two{grid-template-columns:1fr}.csf6 .two>div+div{border-left:0;border-top:1px solid #000}.csf6 .hd{grid-template-columns:1fr}.csf6 .hd .l,.csf6 .hd .r{justify-content:center;display:flex}}

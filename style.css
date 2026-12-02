@@ -189,18 +189,24 @@ table.lst tfoot td{font-weight:700;background:#f3f9f1}
 .csf6 .crt{border-collapse:collapse;width:100%;min-width:0!important;table-layout:fixed;margin:2px 0 6px}
 .csf6 .crt td{border:1px solid #000;text-align:center;padding:4px;height:27px;font-size:13px}
 .csf6 .crt td.nb{border-top:1px solid #000}
-.csf6 .fin{text-align:center;padding:36px 0 4px}.csf6 .fin .u{display:block;width:270px;margin:0 auto 3px}
+.csf6 .fin{text-align:center;padding:30px 0 4px}.csf6 .fin .w{width:290px;margin:0 auto}
 .csf6 input:disabled{opacity:1}
 @media print{
   .atools,#appList{display:none!important}
-  .csf6{border:0;border-radius:0;padding:0;max-width:none;font-size:10.5px;zoom:.84}
+  .csf6{border:0;border-radius:0;padding:0;max-width:none;font-size:10.5px;zoom:.8}
   .csf6 .hl{font-size:11px}.csf6 .hd h1{font-size:20px;margin-top:6px}.csf6 .hd .l img{height:64px}.csf6 .hd .r img{height:52px}
   .csf6 .nm input,.csf6 .one>.p>input{border-bottom:0}
   .csf6 input[type=text],.csf6 input[type=date],.csf6 input[type=number]{font-weight:700;font-size:11px}
   .csf6 input[type=date]::-webkit-calendar-picker-indicator{display:none}
   .csf6 input::placeholder{color:transparent}
   .csf6 .cb{margin:4px 0}.csf6 .it{margin:6px 0 1px}.csf6 .ln{margin:6px 0 1px}
-  .csf6 .fin{padding-top:24px}.csf6 .off{padding-top:14px}.csf6 .u.ml{margin-top:13px}
+  .csf6 .fin{padding-top:12px}.csf6 .off{padding-top:8px}.csf6 .u.ml{margin-top:10px}
   .csf6 .crt td{height:22px;font-size:11px}
 }
 @media(max-width:800px){.csf6 .one,.csf6 .three,.csf6 .two{grid-template-columns:1fr}.csf6 .two>div+div{border-left:0;border-top:1px solid #000}.csf6 .hd{grid-template-columns:1fr}.csf6 .hd .l,.csf6 .hd .r{justify-content:center;display:flex}}
+
+@media screen{.csf6 input::placeholder{color:#9aa39d;font-weight:400;font-style:normal}}
+
+.csf6 input.bn,.csf6 input.bp{display:block;text-align:center;border-bottom:1px dotted #aab3ac}
+.csf6 input.bn{font-weight:700;text-transform:uppercase;margin-top:3px}
+@media print{.csf6 input.bn,.csf6 input.bp{border-bottom:0;padding:1px}.csf6 input.bp{font-weight:400}}

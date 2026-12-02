@@ -183,3 +183,18 @@ table.ent{min-width:0;font-size:13px}
 table.ent th{text-align:left;padding:8px;background:#e8f3e5}
 table.ent td{text-align:left;padding:8px;border-color:#cfe2cc}
 @media print{#creditsView{display:none!important}}
+
+/* ---- fixes + new views ---- */
+.cs6 .cr{min-width:0!important;width:100%;table-layout:fixed;margin:8px 0}
+.cs6 .cr th,.cs6 .cr td{text-align:center;padding:3px 4px}
+.cs6 .cr th:first-child,.cs6 .cr td:first-child{width:36%}
+.cs6 .g>div{overflow:hidden}
+table.lst{min-width:0;font-size:13px}
+table.lst th{text-align:left;padding:8px;background:#e8f3e5}
+table.lst td{text-align:left;padding:8px;border-color:#cfe2cc}
+table.lst td.num,table.lst th.num{text-align:right}
+table.lst .btn{padding:4px 10px;margin-right:4px}
+table.lst tfoot td{font-weight:700;background:#f3f9f1}
+.bigtot{background:linear-gradient(135deg,#0e2a1b,#133a27);color:#fff;border-radius:12px;padding:18px;margin:12px 0}
+.bigtot h4{margin:0;font-size:12px;letter-spacing:1px}.bigtot .big{font-size:46px;font-weight:800;line-height:1.1}
+@media print{#availView,#appliedView{display:none!important}}

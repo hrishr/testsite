@@ -264,7 +264,8 @@ let apps = [], curApp = null;
 const TYPES = [["Vacation Leave","Sec. 51, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Mandatory/Forced Leave","Sec. 25, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Sick Leave","Sec. 43, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Maternity Leave","R.A. No. 11210 / IRR issued by CSC, DOLE and SSS"],["Paternity Leave","R.A. No. 8187 / CSC MC No. 71, s. 1998, as amended"],["Special Privilege Leave","Sec. 21, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Solo Parent Leave","RA No. 8972 / CSC MC No. 8, s. 2004"],["Study Leave","Sec. 68, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["10-Day VAWC Leave","RA No. 9262 / CSC MC No. 15, s. 2005"],["Rehabilitation Privilege","Sec. 55, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Special Leave Benefits for Women","RA No. 9710 / CSC MC No. 25, s. 2010"],["Special Emergency (Calamity) Leave","CSC MC No. 2, s. 2012, as amended"],["Adoption Leave","R.A. No. 8552"]];
 const tx = (name, ph = "") => `<input type="text" name="${name}" placeholder="${ph}">`;
 const cb = (name, val, label, cite = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}${cite ? ` <small>(${cite})</small>` : ""}</span></label>`;
-const cbl = (name, val, label, line) => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}</span>${tx(line)}</label>`;
+const cbl = (name, val, label, line, ph = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}</span>${tx(line, ph)}</label>`;
+const sign = (n, p, label) => `<span class="u full"></span><input type="text" class="bn" name="${n}"><input type="text" class="bp" name="${p}"><div>${label}</div>`;
 const U = (c = "") => `<span class="u ${c}"></span>`;
 function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   $("appFs").innerHTML = `
@@ -276,7 +277,7 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   </div>
   <div class="rw one"><div class="p"><div class="hl">1.&nbsp; OFFICE/DEPARTMENT</div>${tx("office")}</div>
     <div class="p"><div class="nm"><span class="hl">2.&nbsp; NAME :</span><span class="hl c">(Last)</span><span class="hl c">(First)</span><span class="hl c">(Middle)</span><span></span>${tx("last")}${tx("first")}${tx("middle")}</div></div></div>
-  <div class="rw three"><div class="ln"><span class="hl">3.&nbsp; DATE OF FILING</span><input type="date" name="filed"></div><div class="ln"><span class="hl">4.&nbsp; POSITION</span>${tx("position")}</div><div class="ln"><span class="hl">5.&nbsp; SALARY</span>${tx("salary")}</div></div>
+  <div class="rw three"><div class="ln"><span class="hl">3.&nbsp; DATE OF FILING</span><input type="date" name="filed"></div><div class="ln"><span class="hl">4.&nbsp; POSITION</span>${tx("position", "e.g. Instructor I")}</div><div class="ln"><span class="hl">5.&nbsp; SALARY</span>${tx("salary", "e.g. 33,947.00")}</div></div>
   <div class="sbar">6.&nbsp; DETAILS OF APPLICATION</div>
   <div class="two">
     <div><div class="hl">6.A&nbsp; TYPE OF LEAVE TO BE AVAILED OF</div><div class="gap"></div>${TYPES.map(([t, c]) => cb("type", t, t, c)).join("")}
@@ -289,7 +290,7 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
       <div class="it">Other purpose:</div>${cb("other", "Monetization of Leave Credits", "Monetization of Leave Credits")}${cb("other", "Terminal Leave", "Terminal Leave")}</div>
   </div>
   <div class="two">
-    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln">${tx("dates", "e.g. December 21-23, 28-29, 2026")}</div></div>
+    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln">${tx("dates", "e.g. December 21-23, 28-29, 2026")}</div></div>
     <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature of Applicant)</div></div></div>
   </div>
   <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
@@ -299,13 +300,13 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
       <div class="off"><span class="u full"></span><div>(Authorized Officer)</div></div></div>
     <div><div class="hl">7.B&nbsp; RECOMMENDATION</div><label class="cb"><input type="checkbox" disabled><span>For approval</span></label>
       <label class="cb"><input type="checkbox" disabled><span>For disapproval due to</span>${U("grow")}</label>${U("full ml")}${U("full ml")}${U("full ml")}
-      <div class="off"><span class="u full"></span><div>(Authorized Officer)</div></div></div>
+      <div class="off">${sign("officerName", "officerPos", "(Authorized Officer)")}</div></div>
   </div>
   <div class="two">
     <div><div class="hl">7.C&nbsp; APPROVED FOR:</div><div class="ap">${U("s")} days with pay</div><div class="ap">${U("s")} days without pay</div><div class="ap">${U("s")} others (Specify)</div></div>
     <div><div class="hl">7.D&nbsp; DISAPPROVED DUE TO:</div>${U("full ml")}${U("full ml")}${U("full ml")}</div>
   </div>
-  <div class="fin"><span class="u"></span><b>(Authorized Official)</b></div>`;
+  <div class="fin"><div class="w">${sign("officialName", "officialPos", "<b>(Authorized Official)</b>")}</div></div>`;
 }
 buildForm();
 const appForm = () => $("appForm");

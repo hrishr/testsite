@@ -42,13 +42,13 @@ auth.onAuthStateChanged(async u => {
 });
 function applyRole() {
   document.body.classList.toggle("viewer", !isAdmin);
-  $("main").classList.toggle("wide", !isAdmin || !$("adminView").hidden || !$("applyView").hidden || !$("creditsView").hidden);
+  $("main").classList.toggle("wide", !isAdmin || $("cardView").hidden);
   document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
   ["save","fill12","row","del","new"].forEach(id => $(id).hidden = !isAdmin);
   $("navadm").hidden = !isSuper;
   const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
-  lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapply", isAdmin ? "Leave Applications" : "Apply for Leave");
-  $("newApp").hidden = isAdmin; $("navcred").hidden = isAdmin;
+  lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapplied", isAdmin ? "Leave Applications" : "Leave Applied");
+  $("newApp").hidden = isAdmin; $("navcred").hidden = $("navavail").hidden = $("navapply").hidden = isAdmin;
   if (!isSuper && !$("adminView").hidden) showView("cards");
   document.querySelectorAll(".np button").forEach(b => b.hidden = !isAdmin);
 }
@@ -212,17 +212,21 @@ let appInit = false;
 function showView(v) { // sidebar views: cards / apply / admins
   if (v === "admins" && !isSuper) v = "cards";
   $("cardView").hidden = $("cardsPane").hidden = v !== "cards";
-  $("adminView").hidden = v !== "admins"; $("applyView").hidden = v !== "apply"; $("creditsView").hidden = v !== "credits";
+  $("adminView").hidden = v !== "admins"; $("applyView").hidden = v !== "apply"; $("creditsView").hidden = v !== "credits"; $("availView").hidden = v !== "avail"; $("appliedView").hidden = v !== "applied";
   $("main").classList.toggle("wide", v !== "cards" || !isAdmin);
-  [["navcards", "cards"], ["navcred", "credits"], ["navapply", "apply"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
+  [["navcards", "cards"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
   if (v === "admins") loadAdmins();
   if (v === "credits") renderCredits();
-  if (v === "apply") { loadApps(); if (!appInit) { appInit = true; newApp(); } }
+  if (v === "avail") { renderAvail(); loadApps().then(renderAvail); }
+  if (v === "applied") loadApps();
+  if (v === "apply" && !appInit) { appInit = true; newApp(); }
 }
 $("navcards").onclick = () => showView("cards");
 $("navadm").onclick = () => showView("admins");
 $("navapply").onclick = () => showView("apply");
 $("navcred").onclick = () => showView("credits");
+$("navavail").onclick = () => showView("avail");
+$("navapplied").onclick = () => showView("applied");
 async function loadAdmins() {
   const s = await admins.get();
   $("alist").innerHTML = `<li><span>${SUPER_ADMIN} <small>(super admin)</small></span></li>`;
@@ -305,21 +309,43 @@ function guessName() { // from the employee's own leave card, otherwise from the
   return {last: w.length > 1 ? w.pop() : "", first: w.join(" "), middle: "", office: ""};
 }
 function newApp() {
-  curApp = null; $("appFs").disabled = isAdmin; $("submitApp").hidden = isAdmin;
+  curApp = null; $("appFs").disabled = isAdmin; $("submitApp").hidden = isAdmin; $("printApp").hidden = true;
   fillForm(isAdmin ? {} : {...guessName(), filed: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)});
-  renderApps();
 }
-function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; renderApps(); }
+function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; $("printApp").hidden = false; }
 $("newApp").onclick = newApp;
 $("printApp").onclick = () => window.print();
-function renderApps() {
-  $("appList").innerHTML = ""; $("appList").hidden = !apps.length;
+const typeOf = a => a.type === "Others" ? (a.typeOther || "Others") : a.type;
+const dateOf = a => a.createdAt && a.createdAt.seconds ? new Date(a.createdAt.seconds * 1000).toLocaleDateString("en-PH", {year: "numeric", month: "short", day: "numeric"}) : (a.filed || "");
+function showApp(a, print) { showView("apply"); openApp(a); if (print) setTimeout(() => window.print(), 250); }
+function renderApplied() { // saved copies of leave applications (employees: own; admins: everyone)
+  $("appliedTitle").textContent = isAdmin ? "LEAVE APPLICATIONS" : "LEAVE APPLIED";
+  $("appliedHint").textContent = isAdmin ? "Applications saved by employees. Open one to view or print it." : "Your saved copies of the leave you applied for. Open one to view it, or print it again.";
+  const total = apps.reduce((t, a) => t + n(a.days), 0);
+  if (!apps.length) { $("appliedBody").innerHTML = `<div class="vmsg">No leave application saved yet.</div>`; return; }
+  $("appliedBody").innerHTML = `<div class="panel scroll"><table class="lst"><thead><tr><th>Date filed</th>${isAdmin ? "<th>Employee</th>" : ""}<th>Type of leave</th><th>Inclusive dates</th><th class="num">Days</th><th></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="${isAdmin ? 4 : 3}">Total days applied</td><td class="num">${total}</td><td></td></tr></tfoot></table></div>`;
+  const tb = $("appliedBody").querySelector("tbody");
   apps.forEach(a => {
-    const b = document.createElement("button");
-    b.className = a.id === curApp ? "on" : "";
-    b.textContent = `${isAdmin ? `${a.last}, ${a.first} · ` : ""}${a.type === "Others" ? (a.typeOther || "Others") : a.type} · ${a.dates} · ${a.status || "Pending"}`;
-    b.onclick = () => openApp(a); $("appList").appendChild(b);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${dateOf(a)}</td>${isAdmin ? `<td>${a.last}, ${a.first}</td>` : ""}<td>${typeOf(a)}</td><td>${a.dates || ""}</td><td class="num">${a.days || ""}</td><td><button class="btn ghost v">View</button><button class="btn p">Print</button></td>`;
+    tr.querySelector(".v").onclick = () => showApp(a, false); tr.querySelector(".p").onclick = () => showApp(a, true);
+    tb.appendChild(tr);
   });
+}
+function renderAvail() { // card balance less leave applied since the card was last updated by HRMDO
+  const c = all[0], body = $("availBody");
+  if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>`; $("availAsOf").textContent = ""; return; }
+  const rows = (c.rows || []).filter(r => r.month);
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
+  const newer = apps.filter(a => ((a.createdAt && a.createdAt.seconds) || 0) > cut);
+  const used = types => newer.filter(a => types.includes(a.type)).reduce((t, a) => t + n(a.days), 0);
+  const vl = n(last.vBal), sl = n(last.sBal), uv = used(["Vacation Leave", "Mandatory/Forced Leave"]), us = used(["Sick Leave"]);
+  const row = (t, b, u) => `<tr><td>${t}</td><td class="num">${f3(b)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(b - u)}</b></td></tr>`;
+  body.innerHTML = `<div class="bigtot"><h4>TOTAL VL + SL AVAILABLE</h4><div class="big">${f3(vl + sl - uv - us)}</div><small>days</small></div>
+    <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Applied, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
+    <p class="hint">Vacation (including Mandatory/Forced) and Sick Leave applications saved after HRMDO last updated your leave card are deducted here. Once HRMDO records them on your card, they are counted in the card balance instead.</p></div>`;
+  $("availAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}` : "";
 }
 async function loadApps() {
   try {
@@ -327,7 +353,7 @@ async function loadApps() {
     apps = s.docs.map(d => ({id: d.id, ...d.data()}));
     if (!isAdmin) apps.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
   } catch (e) { apps = []; appFlash("Cannot load applications: " + e.message); }
-  renderApps();
+  renderApplied();
 }
 $("submitApp").onclick = async () => {
   const d = Object.fromEntries(new FormData(appForm()));
@@ -335,9 +361,10 @@ $("submitApp").onclick = async () => {
   const miss = Object.keys(need).filter(k => !String(d[k] || "").trim()).map(k => need[k]);
   if (miss.length) return appFlash("Please complete: " + miss.join(", "));
   try {
-    const ref = await appsCol.add({...d, ownerEmail: user.email, ownerName: user.displayName || "", status: "Pending", createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    const ref = await appsCol.add({...d, ownerEmail: user.email, ownerName: user.displayName || "", createdAt: firebase.firestore.FieldValue.serverTimestamp()});
     await loadApps(); const a = apps.find(x => x.id === ref.id); if (a) openApp(a);
-    appFlash("Application submitted.");
+    appFlash("Saved. A copy is under Leave Applied.");
+    setTimeout(() => window.print(), 300);
   } catch (e) { appFlash("Error: " + e.message); }
 };
 

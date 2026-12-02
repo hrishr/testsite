@@ -42,13 +42,13 @@ auth.onAuthStateChanged(async u => {
 });
 function applyRole() {
   document.body.classList.toggle("viewer", !isAdmin);
-  $("main").classList.toggle("wide", !isAdmin || !$("adminView").hidden || !$("applyView").hidden);
+  $("main").classList.toggle("wide", !isAdmin || !$("adminView").hidden || !$("applyView").hidden || !$("creditsView").hidden);
   document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
   ["save","fill12","row","del","new"].forEach(id => $(id).hidden = !isAdmin);
   $("navadm").hidden = !isSuper;
   const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
   lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapply", isAdmin ? "Leave Applications" : "Apply for Leave");
-  $("newApp").hidden = isAdmin;
+  $("newApp").hidden = isAdmin; $("navcred").hidden = isAdmin;
   if (!isSuper && !$("adminView").hidden) showView("cards");
   document.querySelectorAll(".np button").forEach(b => b.hidden = !isAdmin);
 }
@@ -212,15 +212,17 @@ let appInit = false;
 function showView(v) { // sidebar views: cards / apply / admins
   if (v === "admins" && !isSuper) v = "cards";
   $("cardView").hidden = $("cardsPane").hidden = v !== "cards";
-  $("adminView").hidden = v !== "admins"; $("applyView").hidden = v !== "apply";
+  $("adminView").hidden = v !== "admins"; $("applyView").hidden = v !== "apply"; $("creditsView").hidden = v !== "credits";
   $("main").classList.toggle("wide", v !== "cards" || !isAdmin);
-  [["navcards", "cards"], ["navapply", "apply"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
+  [["navcards", "cards"], ["navcred", "credits"], ["navapply", "apply"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
   if (v === "admins") loadAdmins();
+  if (v === "credits") renderCredits();
   if (v === "apply") { loadApps(); if (!appInit) { appInit = true; newApp(); } }
 }
 $("navcards").onclick = () => showView("cards");
 $("navadm").onclick = () => showView("admins");
 $("navapply").onclick = () => showView("apply");
+$("navcred").onclick = () => showView("credits");
 async function loadAdmins() {
   const s = await admins.get();
   $("alist").innerHTML = `<li><span>${SUPER_ADMIN} <small>(super admin)</small></span></li>`;
@@ -338,3 +340,16 @@ $("submitApp").onclick = async () => {
     appFlash("Application submitted.");
   } catch (e) { appFlash("Error: " + e.message); }
 };
+
+/* ---- my leave credits (employees) ---- */
+function renderCredits() {
+  const c = all[0], box = $("credCards");
+  if (!c) { box.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>`; $("credAsOf").textContent = ""; return; }
+  const rows = (c.rows || []).filter(r => r.month);
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  const sum = k => rows.reduce((t, r) => t + n(r[k]), 0);
+  const card = (t, bal, earn, used, cls = "") => `<div class="cr-card ${cls}"><h4>${t}</h4><div class="big">${f3(n(bal))}</div><small>days available</small><div class="mini"><span>Earned in ${c.year || "the year"}: <b>${f3(earn)}</b></span><span>Used with pay: <b>${f3(used)}</b></span></div></div>`;
+  box.innerHTML = card("Vacation Leave", last.vBal, sum("vEarn"), sum("vAbsW")) + card("Sick Leave", last.sBal, sum("sEarn"), sum("sAbsW")) +
+    `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(n(last.vBal) + n(last.sBal))}</div><small>days available</small></div>`;
+  $("credAsOf").textContent = last.month ? `Balance as of ${last.month} ${c.year || ""} (latest entry on your leave card)` : "";
+}

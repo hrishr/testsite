@@ -1,1 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave Record Card | CBSUA</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar top">
+  <img src="logo.png" alt="CBSUA logo">
+  <div><h1>CENTRAL BICOL STATE UNIVERSITY OF AGRICULTURE</h1><h2>LEAVE RECORD CARD</h2></div>
+</header>
 
+<main>
+  <section id="login" class="panel center">
+    <p>Sign in with your CBSUA institutional email to continue.</p>
+    <button id="in" class="btn">Sign in with Google</button>
+    <p id="err" class="error"></p>
+  </section>
+
+  <section id="app" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-top">
+        <div id="avatar" class="avatar"></div>
+        <button id="toggle" class="sb-toggle" title="Collapse / expand"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      </div>
+      <nav class="sb-nav">
+        <button id="navcards" class="nav on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg><span class="lbl">Leave Cards</span><span class="tip">Leave Cards</span></button>
+        <button id="navcred" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span class="lbl">Leave Credits</span><span class="tip">Leave Credits</span></button>
+        <button id="navavail" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2"/></svg><span class="lbl">Total Leave Available</span><span class="tip">Total Leave Available</span></button>
+        <button id="navapply" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="lbl">Apply for Leave</span><span class="tip">Apply for Leave</span></button>
+        <button id="navapplied" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Leave Applied</span><span class="tip">Leave Applied</span></button>
+        <button id="navadm" class="nav" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="lbl">Manage Admin Roles</span><span class="tip">Manage Admin Roles</span></button>
+      </nav>
+      <div class="sb-bottom">
+        <div class="nav prof"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="lbl pw"><b id="role" class="role"></b><span id="who"></span></span><span class="tip">Profile</span></div>
+        <button id="out" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg><span class="lbl">Logout</span><span class="tip">Logout</span></button>
+      </div>
+    </aside>
+
+    <div id="main" class="main">
+      <div id="cardsPane" class="panel list">
+        <h4 id="ltitle">LEAVE CARDS</h4>
+        <input id="q" type="search" placeholder="Search employee...">
+        <button id="new" class="btn full">+ New Leave Card</button>
+        <ul id="cards"></ul>
+      </div>
+
+    <div class="card-wrap">
+     <div id="cardView">
+      <div id="years" class="years" hidden></div>
+
+      <div class="card panel">
+        <h3>LEAVE RECORD CARD</h3>
+        <div id="msg" class="savemsg"></div>
+        <div class="head">
+          <label>NAME <input id="name" placeholder="SURNAME, Given name M."></label>
+          <label>DIVISION / OFFICE <input id="div"></label>
+          <label>1st DAY OF SERVICE <input id="first" type="date"></label>
+        </div>
+        <div class="scroll">
+        <table id="cardTable">
+          <colgroup><col style="width:13%"><col style="width:17%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:7%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:7%"><col style="width:6.5%"><col style="width:14%"><col style="width:3%"></colgroup>
+          <thead>
+            <tr><th rowspan="2" class="per">PERIOD<input id="yr" type="number" min="1990" max="2100" placeholder="Year"></th><th rowspan="2">PARTICULARS</th><th colspan="4">VACATION LEAVE</th><th colspan="4">SICK LEAVE</th><th rowspan="2">DATE AND ACTION TAKEN ON APPLICATION FOR LEAVE</th><th rowspan="2" class="np"></th></tr>
+            <tr><th>EARNED</th><th>ABS. UND. W/P</th><th>BAL.</th><th>ABS. UND. WOP</th><th>EARNED</th><th>ABS. UND. W/P</th><th>BAL.</th><th>ABS. UND. WOP</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+          <tfoot><tr class="np"><td colspan="12"><button type="button" id="addRowPlus" class="addrow" title="Add row">+</button></td></tr></tfoot>
+        </table>
+        </div>
+        <p class="hint">Everything is saved automatically. Balance = previous balance + earned − absence/undertime with pay. In Particulars pick T (tardiness/undertime), A (absent) or a type of leave, then type the numbers: days-hours-minutes for T (e.g. 0-0-9), days for the others; for T, A, VL, FL and SL the ABS. UND. W/P column fills in the day equivalent (8-hour day). Click + in an Earned box to add the earned credit, and + under the last row to add a row.</p>
+      </div>
+     </div>
+
+     <div id="adminView" class="panel" hidden>
+       <h3>MANAGE ADMIN ROLES</h3>
+       <p class="hint">Admins can create and edit leave cards. Everyone else with a CBSUA account can only view their own card.</p>
+       <div class="addadm"><input id="aemail" type="email" placeholder="name@cbsua.edu.ph"><button id="aadd" class="btn">Add admin</button></div>
+       <p id="amsg" class="error"></p>
+       <ul id="alist"></ul>
+     </div>
+
+     <div id="creditsView" hidden>
+       <h3 class="vt">MY LEAVE CREDITS</h3>
+       <p id="credAsOf" class="hint"></p>
+       <div id="credCards" class="cred"></div>
+       <div class="panel">
+         <h4 class="sec-t">OTHER LEAVE PRIVILEGES AVAILABLE TO YOU</h4>
+         <div class="scroll"><table class="ent"><thead><tr><th>Type of leave</th><th>Credits</th><th>Remarks</th></tr></thead><tbody><tr><td>Mandatory/Forced Leave</td><td><b>5 days a year</b></td><td>Charged against your Vacation Leave; forfeited if not taken within the year.</td></tr><tr><td>Special Privilege Leave</td><td><b>5 days a year</b></td><td>Non-cumulative and non-commutative; file at least 1 week ahead.</td></tr>
+<tr><td>Wellness Leave</td><td><b>5 days a year</b></td><td>For health and wellness; subject to approval. File it under "Others" in the Apply for Leave form.</td></tr><tr><td>Maternity Leave</td><td><b>105 days</b></td><td>60 days for miscarriage or emergency termination; +15 days for solo mothers; optional 30 days without pay (RA 11210).</td></tr><tr><td>Paternity Leave</td><td><b>7 days</b></td><td>RA 8187, for married male employees.</td></tr><tr><td>Solo Parent Leave</td><td><b>7 days a year</b></td><td>Requires an updated Solo Parent ID (RA 8972).</td></tr><tr><td>10-Day VAWC Leave</td><td><b>10 days</b></td><td>For victims of violence against women and children (RA 9262).</td></tr><tr><td>Special Leave Benefits for Women</td><td><b>60 days</b></td><td>For gynecological surgery (RA 9710).</td></tr><tr><td>Rehabilitation Privilege</td><td><b>Up to 6 months</b></td><td>For injuries sustained in the performance of official duty.</td></tr><tr><td>Study Leave</td><td><b>Depends on the course taken</b></td><td>Length depends on the course or program (master's degree completion or BAR/Board examination review); subject to CSC rules and approval.</td></tr><tr><td>Special Emergency (Calamity) Leave</td><td><b>Up to 5 days</b></td><td>Once a year, within 30 days from the calamity.</td></tr><tr><td>Monetization / Terminal Leave</td><td><b>Based on your VL and SL balance</b></td><td>Subject to CSC rules and approval.</td></tr></tbody></table></div>
+         <p class="hint">Vacation and Sick Leave balances come from your leave card. The other privileges are the entitlements stated in the instructions of CS Form No. 6 (Revised 2020); the days you have already used for them are decided by HRMDO.</p>
+       </div>
+     </div>
+
+     <div id="availView" hidden>
+       <h3 class="vt">TOTAL LEAVE AVAILABLE</h3>
+       <p id="availAsOf" class="hint"></p>
+       <div id="availBody"></div>
+     </div>
+
+     <div id="appliedView" hidden>
+       <h3 class="vt" id="appliedTitle">LEAVE APPLIED</h3>
+       <p id="appliedHint" class="hint">Your saved copies of the leave you applied for. Open one to view it, or print it again.</p>
+       <div id="appliedBody"></div>
+     </div>
+
+     <div id="applyView" hidden>
+       <div class="atools">
+         <button id="newApp" class="btn ghost">+ New form</button>
+         <button id="submitApp" class="btn">Save &amp; Print</button>
+         <button id="printApp" class="btn ghost">Print</button>
+         <span id="appMsg"></span>
+       </div>
+       <form id="appForm" class="csf6" autocomplete="off" onsubmit="return false"><fieldset id="appFs"></fieldset></form>
+     </div>
+    </div>
+   </div>
+  </section>
+</main>
+
+<footer class="bar bottom">&copy; 2026 OFFICE OF THE HUMAN RESOURCE MANAGEMENT AND DEVELOPMENT</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

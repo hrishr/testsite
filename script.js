@@ -20,7 +20,7 @@ function printAs(o) { // page orientation for this print only (card = landscape,
   window.addEventListener("afterprint", done); window.print();
 }
 const MONTHS = ["Jan.","Feb.","Mar.","Apr.","May","June","July","Aug.","Sept.","Oct.","Nov.","Dec."];
-const F = ["month","range","part","vEarn","vAbsW","vBal","vAbsWo","sEarn","sAbsW","sBal","sAbsWo","action"];
+const F = ["month","range","partCode","part","vEarn","vAbsW","vBal","vAbsWo","sEarn","sAbsW","sBal","sAbsWo","action"];
 let curId = null, all = [], user = null, isAdmin = false, isSuper = false;
 
 /* ---- auth & roles ---- */
@@ -76,16 +76,18 @@ const rangeFor = m => { // the first month of a new employee starts on the 1st d
   const y = n($("yr").value) || new Date().getFullYear(), [sy, sm, sd] = ($("first").value || "").split("-").map(Number);
   return sy === y && sm - 1 === m ? `${sd}-${days(m, y)}` : `1-${days(m, y)}`;
 };
+const PH = {T: "0-0-0", A: "0", FL: "0", VL: "0", SL: "0"}; // T = days-hours-minutes, the others = days
 function addRow(d = {}) {
   const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
   const opts = '<option value="">-- Month --</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
   tr.innerHTML = `<td><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></td>` +
-    F.slice(2).map(k => `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`).join("") +
+    `<td><div class="pc${d.partCode ? " on" : ""}"><select data-k="partCode"><option value=""></option>${["T", "A", "FL", "VL", "SL"].map(c => `<option${d.partCode === c ? " selected" : ""}>${c}</option>`).join("")}</select><span class="br">[</span><input data-k="part" value="${esc(d.part)}" placeholder="${PH[d.partCode] || ""}"><span class="br">]</span></div></td>` +
+    F.slice(4).map(k => `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`).join("") +
     `<td class="np"><button title="Delete row">&times;</button></td>`;
   tr.querySelector("button").onclick = () => { tr.remove(); calc(); };
-  tr.querySelector("select").onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; setEarned(tr, r); calc(); };
-  tr.addEventListener("input", e => { const k = e.target.dataset.k; if (k === "range") setEarned(tr, e.target.value);
-    if (k === "part") autoAbs(tr); if (!/Bal$/.test(k)) calc(); });
+  tr.querySelector("select").onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); };
+  tr.addEventListener("input", e => { const k = e.target.dataset.k; if (k === "partCode") { tr.querySelector(".pc").classList.toggle("on", !!e.target.value); tr.querySelector('[data-k="part"]').placeholder = PH[e.target.value] || ""; }
+    if (k === "part" || k === "partCode") autoAbs(tr); if (!/Bal$/.test(k)) calc(); });
   $("rows").appendChild(tr);
 }
 /* Particulars -> ABS. UND. W/P: T[0-0-29] = tardy/undertime (days-hours-minutes), A(2) = absent days, FL(5)/VL(n) = leave days, SL(n) = sick leave */
@@ -108,7 +110,7 @@ function parseParticulars(t) {
   return out;
 }
 function autoAbs(tr) {
-  const g = k => tr.querySelector(`[data-k="${k}"]`), p = parseParticulars(g("part").value);
+  const g = k => tr.querySelector(`[data-k="${k}"]`), code = g("partCode").value, p = parseParticulars(code ? `${code}[${g("part").value}]` : g("part").value);
   [["v", "vAbsW"], ["s", "sAbsW"]].forEach(([k, key]) => {
     const el = g(key);
     if (p[k] > 0) { el.value = f3(p[k]); el.dataset.auto = "1"; }
@@ -138,7 +140,10 @@ function applyStart() { // rows before the start month are dropped; the start mo
     const i = MONTHS.indexOf(tr.querySelector('[data-k="month"]').value);
     if (i < 0) return;
     if (i < sm - 1) tr.remove();
-    else if (i === sm - 1) { const r = rangeFor(i); tr.querySelector('[data-k="range"]').value = r; setEarned(tr, r); }
+    else if (i === sm - 1) {
+      const r = rangeFor(i); tr.querySelector('[data-k="range"]').value = r;
+      if (tr.querySelector('[data-k="vEarn"]').value || tr.querySelector('[data-k="sEarn"]').value) setEarned(tr, r);
+    }
   });
   calc();
 }
@@ -207,7 +212,7 @@ function autoMonths(c) { // adds rows for months that have begun since the last 
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
   if (n(c.year) !== y || !(c.rows || []).length) return null;
   const idx = r => MONTHS.indexOf(r.month);
-  const lastIdx = Math.max(-1, ...c.rows.map(idx));
+  const lastIdx = Math.max(-1, ...c.rows.filter(r => r.vEarn || r.sEarn).map(idx)); // months that already earned
   const [ay, am] = (c.autoMonth || "").split("-").map(Number), autoIdx = ay === y ? am - 1 : -1;
   const from = Math.max(lastIdx, autoIdx) + 1;
   if (lastIdx < 0 || from > m) return null;
@@ -215,7 +220,7 @@ function autoMonths(c) { // adds rows for months that have begun since the last 
   let v = n(prev.vBal), s = n(prev.sBal); const rows = [...c.rows];
   for (let i = from; i <= m; i++) {
     v += 1.25; s += 1.25;
-    rows.push({month: MONTHS[i], range: `1-${days(i, y)}`, part: "", vEarn: "1.250", vAbsW: "", vBal: f3(v), vAbsWo: "", sEarn: "1.250", sAbsW: "", sBal: f3(s), sAbsWo: "", action: ""});
+    rows.push({month: MONTHS[i], range: `1-${days(i, y)}`, partCode: "", part: "", vEarn: "1.250", vAbsW: "", vBal: f3(v), vAbsWo: "", sEarn: "1.250", sAbsW: "", sBal: f3(s), sAbsWo: "", action: ""});
   }
   return {rows, autoMonth: `${y}-${String(m + 1).padStart(2, "0")}`};
 }

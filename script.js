@@ -40,7 +40,7 @@ auth.onAuthStateChanged(async u => {
   $("login").hidden = !!u; $("app").hidden = !u; $("out").hidden = !u;
   $("who").textContent = u ? u.email : "";
   if (u) { const av = $("avatar"); av.style.backgroundImage = u.photoURL ? `url("${u.photoURL}")` : ""; av.textContent = u.photoURL ? "" : (u.displayName || u.email)[0].toUpperCase(); }
-  if (u) { $("role").textContent = isAdmin ? (isSuper ? "SUPER ADMIN" : "ADMIN") : "VIEW ONLY"; applyRole(); appInit = false; curApp = null; showView("cards");
+  if (u) { $("role").textContent = isAdmin ? (isSuper ? "SUPER ADMIN" : "ADMIN") : ""; applyRole(); appInit = false; curApp = null; showView("cards");
     if (!isAdmin) $("name").value = u.displayName || u.email;   // show the signed-in name right away
     await loadList();
     if (!isAdmin && all.length) { curId = all[0].id; fill(all[0]); render(); }
@@ -50,7 +50,7 @@ function applyRole() {
   document.body.classList.toggle("viewer", !isAdmin);
   $("main").classList.toggle("wide", !isAdmin || $("cardView").hidden);
   document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
-  ["save","fill12","row","del","new"].forEach(id => $(id).hidden = !isAdmin);
+  $("new").hidden = !isAdmin;
   $("navadm").hidden = !isSuper;
   const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
   lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapplied", isAdmin ? "Leave Applications" : "Leave Applied");
@@ -76,18 +76,34 @@ const rangeFor = m => { // the first month of a new employee starts on the 1st d
   const y = n($("yr").value) || new Date().getFullYear(), [sy, sm, sd] = ($("first").value || "").split("-").map(Number);
   return sy === y && sm - 1 === m ? `${sd}-${days(m, y)}` : `1-${days(m, y)}`;
 };
-const PH = {T: "0-0-0", A: "0", FL: "0", VL: "0", SL: "0"}; // T = days-hours-minutes, the others = days
+const LEAVES = [["T", "Tardiness / Undertime"], ["A", "Absent"], ["VL", "Vacation Leave"], ["FL", "Mandatory/Forced Leave"], ["SL", "Sick Leave"], ["ML", "Maternity Leave"], ["PL", "Paternity Leave"], ["SPL", "Special Privilege Leave"], ["SOLO", "Solo Parent Leave"], ["STUDY", "Study Leave"], ["VAWC", "10-Day VAWC Leave"], ["RP", "Rehabilitation Privilege"], ["SLBW", "Special Leave Benefits for Women"], ["CL", "Special Emergency (Calamity) Leave"], ["AL", "Adoption Leave"], ["WL", "Wellness Leave"]];
+const phOf = c => !c ? "" : c === "T" ? "0-0-0" : "0"; // T = days-hours-minutes, the others = days
 function addRow(d = {}) {
   const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
-  const opts = '<option value="">-- Month --</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
-  tr.innerHTML = `<td><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></td>` +
-    `<td><div class="pc${d.partCode ? " on" : ""}"><select data-k="partCode"><option value=""></option>${["T", "A", "FL", "VL", "SL"].map(c => `<option${d.partCode === c ? " selected" : ""}>${c}</option>`).join("")}</select><span class="br">[</span><input data-k="part" value="${esc(d.part)}" placeholder="${PH[d.partCode] || ""}"><span class="br">]</span></div></td>` +
-    F.slice(4).map(k => `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`).join("") +
-    `<td class="np"><button title="Delete row">&times;</button></td>`;
-  tr.querySelector("button").onclick = () => { tr.remove(); calc(); };
-  tr.querySelector("select").onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); };
-  tr.addEventListener("input", e => { const k = e.target.dataset.k; if (k === "partCode") { tr.querySelector(".pc").classList.toggle("on", !!e.target.value); tr.querySelector('[data-k="part"]').placeholder = PH[e.target.value] || ""; }
-    if (k === "part" || k === "partCode") autoAbs(tr); if (!/Bal$/.test(k)) calc(); });
+  const opts = '<option value="">--</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
+  const lopts = '<option value=""></option>' + LEAVES.map(([c, nm]) => `<option value="${c}" data-n="${nm}"${d.partCode === c ? " selected" : ""}>${c}</option>`).join("");
+  const cell = k => /Earn$/.test(k) // Earned: "+" until credit is added
+    ? `<td class="ea${d[k] ? "" : " empty"}"><button type="button" class="plus" title="Add earned credit">+</button><input data-k="${k}" value="${esc(d[k])}"></td>`
+    : `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`;
+  tr.innerHTML = `<td><div class="per2"><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></div></td>` +
+    `<td><div class="pc${d.partCode ? " on" : ""}"><select data-k="partCode">${lopts}</select><span class="br">[</span><input data-k="part" value="${esc(d.part)}" placeholder="${phOf(d.partCode)}"><span class="br">]</span></div></td>` +
+    F.slice(4).map(cell).join("") +
+    `<td class="np"><button type="button" class="x" title="Delete row">&times;</button></td>`;
+  const sel = tr.querySelector('[data-k="partCode"]'); // closed: short code, open: code and leave name
+  const shorten = () => [...sel.options].forEach(o => o.textContent = o.value);
+  const expand = () => [...sel.options].forEach(o => o.textContent = o.value ? `${o.value} - ${o.dataset.n}` : "");
+  sel.addEventListener("focus", expand); sel.addEventListener("blur", shorten); sel.addEventListener("change", () => setTimeout(shorten, 0));
+  tr.querySelector(".x").onclick = () => { tr.remove(); calc(); scheduleSave(); };
+  tr.querySelectorAll(".plus").forEach(b => b.onclick = () => { // add the earned credit (partial in the 1st month of service)
+    const inp = b.parentElement.querySelector("input"), r = tr.querySelector('[data-k="range"]').value;
+    inp.value = (r && earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value))) || "1.250";
+    calc(); scheduleSave();
+  });
+  tr.querySelector('[data-k="month"]').onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); };
+  tr.addEventListener("input", e => { const k = e.target.dataset.k;
+    if (k === "partCode") { tr.querySelector(".pc").classList.toggle("on", !!e.target.value); tr.querySelector('[data-k="part"]').placeholder = phOf(e.target.value); }
+    if (k === "part" || k === "partCode") autoAbs(tr);
+    if (!/Bal$/.test(k)) calc(); });
   $("rows").appendChild(tr);
 }
 /* Particulars -> ABS. UND. W/P: T[0-0-29] = tardy/undertime (days-hours-minutes), A(2) = absent days, FL(5)/VL(n) = leave days, SL(n) = sick leave */
@@ -129,6 +145,7 @@ function calc() { // balance = previous balance + earned - absence with pay
       const v = prev + n(g(e).value) - n(g(a).value);
       g(b).value = f3(v); return v;
     };
+    ["vEarn", "sEarn"].forEach(k => { const el = g(k); el.parentElement.classList.toggle("empty", el.value === ""); });
     pv = run(pv, "vEarn", "vAbsW", "vBal");
     ps = run(ps, "sEarn", "sAbsW", "sBal");
   });
@@ -148,15 +165,8 @@ function applyStart() { // rows before the start month are dropped; the start mo
   calc();
 }
 $("first").onchange = $("yr").onchange = applyStart;
-$("row").onclick = () => { addRow(); applyRole(); };
-$("fill12").onclick = () => {
-  if (!$("yr").value) { $("yr").value = new Date().getFullYear(); }
-  const [sy, sm] = ($("first").value || "").split("-").map(Number);
-  MONTHS.forEach((m, i) => { if (sy === +$("yr").value && i < sm - 1) return; // no credits before the 1st day of service
-    const r = rangeFor(i); addRow({month: m, range: r, vEarn: earnedFor(r, i), sEarn: earnedFor(r, i)}); });
-  calc(); applyRole();
-};
-$("print").onclick = () => printAs("landscape");
+$("addRowPlus").onclick = () => { addRow(); applyRole(); scheduleSave(); }; // "+" under the last row
+
 
 /* ---- name matching: the card is found from the name on the employee's CBSUA Google account ---- */
 const norm = t => (t || "").toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ").trim();
@@ -188,25 +198,36 @@ function fill(c) {
   $("rows").innerHTML = ""; (c.rows || []).forEach(addRow); calc(); applyRole();
 }
 function newCard() { curId = null; fill({}); if (isAdmin) { addRow(); applyRole(); } render(); }
-$("new").onclick = newCard;
-function flash(t) { $("msg").textContent = t; setTimeout(() => $("msg").textContent = "", 3000); }
-
-$("save").onclick = async () => {
+$("new").onclick = async () => { await flushSave(); newCard(); };
+let saveTimer = null, saving = false, dirty = false;
+const setStatus = t => { $("msg").textContent = t; };
+function scheduleSave() { if (!isAdmin) return; clearTimeout(saveTimer); setStatus("Unsaved changes..."); saveTimer = setTimeout(autoSave, 1200); }
+async function flushSave() { if (saveTimer) { clearTimeout(saveTimer); await autoSave(); } }
+async function autoSave() { // every change is saved by itself
+  saveTimer = null;
   if (!isAdmin) return;
-  applyStart();
+  if (saving) { dirty = true; return; }
   const d = data();
-  if (!d.name) return flash("Enter the employee name first.");
-  if (!d.aliases.length) return flash("Write the name as SURNAME, Given name M.");
+  if (!d.name) return setStatus("Enter the employee name to start saving.");
+  if (!d.aliases.length) return setStatus("Write the name as SURNAME, Given name M. to save.");
+  saving = true; setStatus("Saving...");
   try {
     if (curId) await col.doc(curId).set(d, {merge: true});
-    else { const r = await col.add({...d, createdBy: user.email}); curId = r.id; }
-    flash("Saved."); loadList();
-  } catch (e) { flash("Error: " + e.message); }
-};
-$("del").onclick = async () => {
-  if (!isAdmin || !curId || !confirm("Delete this leave card permanently?")) return;
-  await col.doc(curId).delete(); newCard(); loadList(); flash("Deleted.");
-};
+    else { const ref = await col.add({...d, createdBy: user.email}); curId = ref.id; }
+    const item = {...d, id: curId, updatedAt: {seconds: Math.floor(Date.now() / 1000)}}, i = all.findIndex(x => x.id === curId);
+    if (i >= 0) all[i] = {...all[i], ...item}; else all.push(item);
+    all.sort((x, y) => (x.name || "").localeCompare(y.name || "")); render();
+    setStatus("All changes saved \u2713");
+  } catch (e) { setStatus("Error: " + e.message); }
+  saving = false; if (dirty) { dirty = false; scheduleSave(); }
+}
+$("cardView").addEventListener("input", scheduleSave); $("cardView").addEventListener("change", scheduleSave);
+window.addEventListener("pagehide", () => { if (saveTimer) autoSave(); });
+window.addEventListener("beforeprint", () => { // Ctrl+P on the card prints it landscape
+  if ($("app").hidden || $("cardView").hidden) return;
+  const st = document.createElement("style"); st.id = "pgland"; st.textContent = "@page{size:landscape;margin:10mm}"; document.head.appendChild(st);
+});
+window.addEventListener("afterprint", () => { const st = $("pgland"); if (st) st.remove(); });
 let loadErr = "";
 function autoMonths(c) { // adds rows for months that have begun since the last row (earned 1.250, Particulars empty)
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
@@ -260,7 +281,7 @@ function render() {
     const li = document.createElement("li");
     li.className = c.id === curId ? "on" : "";
     li.innerHTML = `${c.name}<small>${c.division || ""}${c.year ? " · " + c.year : ""}</small>`;
-    li.onclick = () => { curId = c.id; fill(c); render(); };
+    li.onclick = async () => { await flushSave(); curId = c.id; fill(c); setStatus(""); render(); };
     $("cards").appendChild(li);
   });
 }
@@ -269,6 +290,7 @@ $("q").oninput = render;
 /* ---- admin management (super admin only) ---- */
 let appInit = false;
 function showView(v) { // sidebar views: cards / apply / admins
+  if (!$("cardView").hidden && v !== "cards") flushSave();
   if (v === "admins" && !isSuper) v = "cards";
   $("cardView").hidden = $("cardsPane").hidden = v !== "cards";
   $("adminView").hidden = v !== "admins"; $("applyView").hidden = v !== "apply"; $("creditsView").hidden = v !== "credits"; $("availView").hidden = v !== "avail"; $("appliedView").hidden = v !== "applied";

@@ -212,3 +212,6 @@ table.lst tfoot td{font-weight:700;background:#f3f9f1}
 @media print{.csf6 input.bn,.csf6 input.bp{border-bottom:0;padding:1px}.csf6 input.bp{font-weight:400}}
 
 .csf6 input.bn::placeholder{text-transform:none;font-weight:400}
+
+.csf6 input.cc{border:0;text-align:center;background:transparent;padding:0;font-weight:700;width:100%;flex:none}
+.csf6 input.asof{flex:none;width:46%;text-align:center;font-weight:700}

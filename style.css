@@ -215,3 +215,11 @@ table.lst tfoot td{font-weight:700;background:#f3f9f1}
 
 .csf6 input.cc{border:0;text-align:center;background:transparent;padding:0;font-weight:700;width:100%;flex:none}
 .csf6 input.asof{flex:none;width:46%;text-align:center;font-weight:700}
+
+/* particulars: dropdown + [numbers] */
+.pc{display:flex;align-items:center;justify-content:center;gap:2px;padding:0 3px}
+.pc select{width:46px;flex:none;border:0;background:transparent;font:700 12px inherit;text-align:center;padding:4px 0;cursor:pointer}
+.pc .br{display:none;font-weight:700}.pc.on .br{display:inline}
+.pc input{flex:0 1 100px;min-width:60px;text-align:left}
+td:nth-child(2){min-width:170px}
+@media print{.pc select{width:auto;padding:0}.pc input{min-width:0}}

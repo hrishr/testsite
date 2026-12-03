@@ -20,7 +20,7 @@ function printAs(o) { // page orientation for this print only (card = landscape,
   window.addEventListener("afterprint", done); window.print();
 }
 const MONTHS = ["Jan.","Feb.","Mar.","Apr.","May","June","July","Aug.","Sept.","Oct.","Nov.","Dec."];
-const F = ["month","range","vEarn","vAbsW","vBal","vAbsWo","sEarn","sAbsW","sBal","sAbsWo","action"];
+const F = ["month","range","part","vEarn","vAbsW","vBal","vAbsWo","sEarn","sAbsW","sBal","sAbsWo","action"];
 let curId = null, all = [], user = null, isAdmin = false, isSuper = false;
 
 /* ---- auth & roles ---- */
@@ -80,12 +80,40 @@ function addRow(d = {}) {
   const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
   const opts = '<option value="">-- Month --</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
   tr.innerHTML = `<td><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></td>` +
-    F.slice(1).map(k => `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`).join("") +
+    F.slice(2).map(k => `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`).join("") +
     `<td class="np"><button title="Delete row">&times;</button></td>`;
   tr.querySelector("button").onclick = () => { tr.remove(); calc(); };
   tr.querySelector("select").onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; setEarned(tr, r); calc(); };
-  tr.addEventListener("input", e => { const k = e.target.dataset.k; if (k === "range") setEarned(tr, e.target.value); if (!/Bal$/.test(k)) calc(); });
+  tr.addEventListener("input", e => { const k = e.target.dataset.k; if (k === "range") setEarned(tr, e.target.value);
+    if (k === "part") autoAbs(tr); if (!/Bal$/.test(k)) calc(); });
   $("rows").appendChild(tr);
+}
+/* Particulars -> ABS. UND. W/P: T[0-0-29] = tardy/undertime (days-hours-minutes), A(2) = absent days, FL(5)/VL(n) = leave days, SL(n) = sick leave */
+const minDay = m => { // CSC conversion: minutes / 480 (8-hour day) rounded to 3 decimals, exact halves to the even digit
+  let q = Math.floor(m * 1000 / 480); const r = m * 1000 - q * 480;
+  if (2 * r > 480 || (2 * r === 480 && q % 2 === 1)) q++;
+  return q / 1000;
+};
+function parseParticulars(t) {
+  const out = {v: 0, s: 0, any: false}, RX = /([A-Za-z]+)\s*[\[(]\s*(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?){0,2})\s*[\])]/g;
+  let m;
+  while ((m = RX.exec(t || ""))) {
+    const code = m[1].toUpperCase(), p = m[2].split("-").map(x => parseFloat(x));
+    const isV = ["T", "UT", "U", "A", "ABS", "FL", "VL", "TARDY", "LATE", "UND"].includes(code), isS = code === "SL";
+    if (!isV && !isS) continue;
+    let d;
+    if (p.length === 3) d = p[0] + minDay(p[1] * 60 + p[2]); else if (p.length === 1) d = p[0]; else continue;
+    out[isS ? "s" : "v"] += d; out.any = true;
+  }
+  return out;
+}
+function autoAbs(tr) {
+  const g = k => tr.querySelector(`[data-k="${k}"]`), p = parseParticulars(g("part").value);
+  [["v", "vAbsW"], ["s", "sAbsW"]].forEach(([k, key]) => {
+    const el = g(key);
+    if (p[k] > 0) { el.value = f3(p[k]); el.dataset.auto = "1"; }
+    else if (el.dataset.auto) { el.value = ""; delete el.dataset.auto; }
+  });
 }
 function calc() { // balance = previous balance + earned - absence with pay
   let pv = null, ps = null;
@@ -175,11 +203,31 @@ $("del").onclick = async () => {
   await col.doc(curId).delete(); newCard(); loadList(); flash("Deleted.");
 };
 let loadErr = "";
+function autoMonths(c) { // adds rows for months that have begun since the last row (earned 1.250, Particulars empty)
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  if (n(c.year) !== y || !(c.rows || []).length) return null;
+  const idx = r => MONTHS.indexOf(r.month);
+  const lastIdx = Math.max(-1, ...c.rows.map(idx));
+  const [ay, am] = (c.autoMonth || "").split("-").map(Number), autoIdx = ay === y ? am - 1 : -1;
+  const from = Math.max(lastIdx, autoIdx) + 1;
+  if (lastIdx < 0 || from > m) return null;
+  const prev = [...c.rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  let v = n(prev.vBal), s = n(prev.sBal); const rows = [...c.rows];
+  for (let i = from; i <= m; i++) {
+    v += 1.25; s += 1.25;
+    rows.push({month: MONTHS[i], range: `1-${days(i, y)}`, part: "", vEarn: "1.250", vAbsW: "", vBal: f3(v), vAbsWo: "", sEarn: "1.250", sAbsW: "", sBal: f3(s), sAbsWo: "", action: ""});
+  }
+  return {rows, autoMonth: `${y}-${String(m + 1).padStart(2, "0")}`};
+}
 async function loadList() {
   loadErr = "";
   try {
     const s = isAdmin ? await col.orderBy("name").get() : await col.where("aliases", "array-contains", myKey()).get();
     all = s.docs.map(d => ({id: d.id, ...d.data()}));
+    if (isAdmin) all.forEach(c => { // new month rows (does not change "updatedAt")
+      const add = autoMonths(c);
+      if (add) { Object.assign(c, add); col.doc(c.id).update(add).catch(() => {}); }
+    });
     if (isAdmin) all.forEach(c => { // refresh name matching for cards saved before it existed
       const a = aliasesOf(c.name || "");
       if (a.length && JSON.stringify(a) !== JSON.stringify(c.aliases || [])) { c.aliases = a; col.doc(c.id).update({aliases: a}).catch(() => {}); }

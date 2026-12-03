@@ -35,7 +35,7 @@
         <button id="navadm" class="nav" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="lbl">Manage Admin Roles</span><span class="tip">Manage Admin Roles</span></button>
       </nav>
       <div class="sb-bottom">
-        <div class="nav prof"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="lbl" id="who"></span><span class="tip">Profile</span></div>
+        <div class="nav prof"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="lbl pw"><b id="role" class="role"></b><span id="who"></span></span><span class="tip">Profile</span></div>
         <button id="out" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg><span class="lbl">Logout</span><span class="tip">Logout</span></button>
       </div>
     </aside>
@@ -50,35 +50,28 @@
 
     <div class="card-wrap">
      <div id="cardView">
-      <div class="tools">
-        <button id="save" class="btn">Save</button>
-        <button id="fill12" class="btn ghost">Add 12 months</button>
-        <button id="row" class="btn ghost">Add row</button>
-        <button id="print" class="btn ghost">Print</button>
-        <button id="del" class="btn danger">Delete card</button>
-        <span id="role" class="badge"></span>
-        <span id="msg"></span>
-      </div>
-
       <div id="years" class="years" hidden></div>
 
       <div class="card panel">
         <h3>LEAVE RECORD CARD</h3>
+        <div id="msg" class="savemsg"></div>
         <div class="head">
           <label>NAME <input id="name" placeholder="SURNAME, Given name M."></label>
           <label>DIVISION / OFFICE <input id="div"></label>
           <label>1st DAY OF SERVICE <input id="first" type="date"></label>
         </div>
         <div class="scroll">
-        <table>
+        <table id="cardTable">
+          <colgroup><col style="width:13%"><col style="width:17%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:7%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:7%"><col style="width:6.5%"><col style="width:14%"><col style="width:3%"></colgroup>
           <thead>
             <tr><th rowspan="2" class="per">PERIOD<input id="yr" type="number" min="1990" max="2100" placeholder="Year"></th><th rowspan="2">PARTICULARS</th><th colspan="4">VACATION LEAVE</th><th colspan="4">SICK LEAVE</th><th rowspan="2">DATE AND ACTION TAKEN ON APPLICATION FOR LEAVE</th><th rowspan="2" class="np"></th></tr>
             <tr><th>EARNED</th><th>ABS. UND. W/P</th><th>BAL.</th><th>ABS. UND. WOP</th><th>EARNED</th><th>ABS. UND. W/P</th><th>BAL.</th><th>ABS. UND. WOP</th></tr>
           </thead>
           <tbody id="rows"></tbody>
+          <tfoot><tr class="np"><td colspan="12"><button type="button" id="addRowPlus" class="addrow" title="Add row">+</button></td></tr></tfoot>
         </table>
         </div>
-        <p class="hint">Balance = previous balance + earned − absence/undertime with pay. In Particulars pick T (tardiness/undertime), A (absent), FL, VL or SL, then type the numbers: days-hours-minutes for T (e.g. 0-0-9), days for the others. The ABS. UND. W/P column fills in the day equivalent (8-hour day). Earned credits are never added automatically when you add a row, so each month earns only once; a new month row is added automatically once the month begins.</p>
+        <p class="hint">Everything is saved automatically. Balance = previous balance + earned − absence/undertime with pay. In Particulars pick T (tardiness/undertime), A (absent) or a type of leave, then type the numbers: days-hours-minutes for T (e.g. 0-0-9), days for the others; for T, A, VL, FL and SL the ABS. UND. W/P column fills in the day equivalent (8-hour day). Click + in an Earned box to add the earned credit, and + under the last row to add a row.</p>
       </div>
      </div>
 

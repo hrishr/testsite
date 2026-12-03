@@ -381,9 +381,20 @@ function renderApplied() { // saved copies of leave applications (employees: own
     tb.appendChild(tr);
   });
 }
+function annualHtml() { // yearly privileges: 5 days a year each
+  const yr = new Date().getFullYear(), mine = apps.filter(a => (a.filed || "").slice(0, 4) === String(yr));
+  const used = f => mine.filter(f).reduce((t, a) => t + n(a.days), 0);
+  const items = [["Force Leave", 5, used(a => a.type === "Mandatory/Forced Leave")],
+    ["Wellness Leave", 5, used(a => /wellness/i.test(a.typeOther || "") || a.type === "Wellness Leave")],
+    ["Special Privilege Leave", 5, used(a => a.type === "Special Privilege Leave")]];
+  const row = ([t, c, u]) => `<tr><td>${t}</td><td class="num">${f3(c)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(c - u)}</b></td></tr>`;
+  const tc = items.reduce((t, x) => t + x[1], 0), tu = items.reduce((t, x) => t + x[2], 0);
+  return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Applied in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
+    <p class="hint">Counted from the applications you saved with a date of filing in ${yr}. File Wellness Leave under "Others" in the Apply for Leave form and write "Wellness Leave".</p></div>`;
+}
 function renderAvail() { // card balance less leave applied since the card was last updated by HRMDO
   const c = all[0], body = $("availBody");
-  if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>`; $("availAsOf").textContent = ""; return; }
+  if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>` + annualHtml(); $("availAsOf").textContent = ""; return; }
   const rows = (c.rows || []).filter(r => r.month);
   const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
   const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
@@ -393,7 +404,7 @@ function renderAvail() { // card balance less leave applied since the card was l
   const row = (t, b, u) => `<tr><td>${t}</td><td class="num">${f3(b)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(b - u)}</b></td></tr>`;
   body.innerHTML = `<div class="bigtot"><h4>TOTAL VL + SL AVAILABLE</h4><div class="big">${f3(vl + sl - uv - us)}</div><small>days</small></div>
     <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Applied, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
-    <p class="hint">Vacation (including Mandatory/Forced) and Sick Leave applications saved after HRMDO last updated your leave card are deducted here. Once HRMDO records them on your card, they are counted in the card balance instead.</p></div>`;
+    <p class="hint">Vacation (including Mandatory/Forced) and Sick Leave applications saved after HRMDO last updated your leave card are deducted here. Once HRMDO records them on your card, they are counted in the card balance instead.</p></div>` + annualHtml();
   $("availAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}` : "";
 }
 async function loadApps() {

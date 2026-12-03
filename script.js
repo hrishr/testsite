@@ -225,7 +225,7 @@ function showView(v) { // sidebar views: cards / apply / admins
   if (v === "credits") renderCredits();
   if (v === "avail") { renderAvail(); loadApps().then(renderAvail); }
   if (v === "applied") loadApps();
-  if (v === "apply" && !appInit) { appInit = true; newApp(); }
+  if (v === "apply") { if (!appInit) { appInit = true; newApp(); } loadApps().then(updateCredits); }
 }
 $("navcards").onclick = () => showView("cards");
 $("navadm").onclick = () => showView("admins");
@@ -266,6 +266,7 @@ const tx = (name, ph = "") => `<input type="text" name="${name}" placeholder="${
 const cb = (name, val, label, cite = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}${cite ? ` <small>(${cite})</small>` : ""}</span></label>`;
 const cbl = (name, val, label, line, ph = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}</span>${tx(line, ph)}</label>`;
 const sign = (n, p, label, ph1, ph2) => `<span class="u full"></span><input type="text" class="bn" name="${n}" placeholder="${ph1}"><input type="text" class="bp" name="${p}" placeholder="${ph2}"><div>${label}</div>`;
+const ro = n => `<input type="text" class="cc" name="${n}" readonly tabindex="-1">`;
 const U = (c = "") => `<span class="u ${c}"></span>`;
 function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   $("appFs").innerHTML = `
@@ -295,8 +296,8 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   </div>
   <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
   <div class="two">
-    <div><div class="hl">7.A&nbsp; CERTIFICATION OF LEAVE CREDITS</div><div class="ln mid">As of ${U("w")}</div>
-      <table class="crt"><tr><td class="nb"></td><td>Vacation Leave</td><td>Sick Leave</td></tr><tr><td><i>Total Earned</i></td><td></td><td></td></tr><tr><td><i>Less this application</i></td><td></td><td></td></tr><tr><td><i>Balance</i></td><td></td><td></td></tr></table>
+    <div><div class="hl">7.A&nbsp; CERTIFICATION OF LEAVE CREDITS</div><div class="ln mid">As of <input type="text" class="asof" name="asOf" readonly tabindex="-1"></div>
+      <table class="crt"><tr><td class="nb"></td><td>Vacation Leave</td><td>Sick Leave</td></tr><tr><td><i>Total Earned</i></td><td>${ro("vlEarned")}</td><td>${ro("slEarned")}</td></tr><tr><td><i>Less this application</i></td><td>${ro("vlLess")}</td><td>${ro("slLess")}</td></tr><tr><td><i>Balance</i></td><td>${ro("vlBal")}</td><td>${ro("slBal")}</td></tr></table>
       <div class="off"><span class="u full"></span><div>(Authorized Officer)</div></div></div>
     <div><div class="hl">7.B&nbsp; RECOMMENDATION</div><label class="cb"><input type="checkbox" disabled><span>For approval</span></label>
       <label class="cb"><input type="checkbox" disabled><span>For disapproval due to</span>${U("grow")}</label>${U("full ml")}${U("full ml")}${U("full ml")}
@@ -322,6 +323,7 @@ function fillForm(d) {
 appForm().addEventListener("change", e => { // checkboxes in one group act as a single choice
   const t = e.target;
   if (t.type === "checkbox" && t.checked) appForm().querySelectorAll(`input[type=checkbox][name="${t.name}"]`).forEach(o => { if (o !== t) o.checked = false; });
+  updateCredits();
 });
 function guessName() { // from the employee's own leave card, otherwise from the Google account name
   const c = all.find(x => (x.name || "").includes(","));
@@ -333,9 +335,31 @@ function guessName() { // from the employee's own leave card, otherwise from the
   const w = (user.displayName || "").split(/\s+/).filter(Boolean);
   return {last: w.length > 1 ? w.pop() : "", first: w.join(" "), middle: "", office: ""};
 }
+const VLT = ["Vacation Leave", "Mandatory/Forced Leave"]; // Mandatory/Forced leave is charged against Vacation Leave
+function balances() { // latest card balance less leave applied since HRMDO last updated the card
+  const c = all[0]; if (!c) return null;
+  const rows = (c.rows || []).filter(r => r.month);
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
+  const newer = apps.filter(a => ((a.createdAt && a.createdAt.seconds) || 0) > cut && a.id !== curApp);
+  const used = t => newer.filter(a => t.includes(a.type)).reduce((s, a) => s + n(a.days), 0);
+  return {vl: n(last.vBal) - used(VLT), sl: n(last.sBal) - used(["Sick Leave"])};
+}
+function updateCredits() { // 7.A fills itself: Total Earned (available credits), Less this application, new Balance
+  if (curApp !== null || isAdmin) return;
+  const f = appForm().elements, b = balances(), set = (k, v) => { f[k].value = v; };
+  set("asOf", f.filed.value ? new Date(f.filed.value + "T00:00:00").toLocaleDateString("en-PH", {year: "numeric", month: "long", day: "numeric"}) : "");
+  if (!b) { ["vlEarned", "vlLess", "vlBal", "slEarned", "slLess", "slBal"].forEach(k => set(k, "")); return; }
+  const type = new FormData(appForm()).get("type") || "", d = n(f.days.value), v = VLT.includes(type), sk = type === "Sick Leave";
+  set("vlEarned", f3(b.vl)); set("slEarned", f3(b.sl));
+  set("vlLess", v && d ? f3(d) : ""); set("slLess", sk && d ? f3(d) : "");
+  set("vlBal", f3(b.vl - (v ? d : 0))); set("slBal", f3(b.sl - (sk ? d : 0)));
+}
+appForm().addEventListener("input", updateCredits);
 function newApp() {
   curApp = null; $("appFs").disabled = isAdmin; $("submitApp").hidden = isAdmin; $("printApp").hidden = true;
   fillForm(isAdmin ? {} : {...guessName(), filed: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)});
+  updateCredits();
 }
 function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; $("printApp").hidden = false; }
 $("newApp").onclick = newApp;

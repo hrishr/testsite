@@ -223,3 +223,32 @@ table.lst tfoot td{font-weight:700;background:#f3f9f1}
 .pc input{flex:0 1 100px;min-width:60px;text-align:left}
 td:nth-child(2){min-width:170px}
 @media print{.pc select{width:auto;padding:0}.pc input{min-width:0}}
+
+/* ---- aligned card table, "+" buttons, autosave status, role in sidebar ---- */
+#cardTable{table-layout:fixed;min-width:1100px}
+#cardTable th{vertical-align:middle;text-align:center}
+#cardTable td{height:38px;vertical-align:middle;text-align:center;padding:0}
+#cardTable td input,#cardTable td select{height:34px;text-align:center}
+#cardTable .per2{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px}
+#cardTable .per2 select{width:64px;flex:none;border:0;background:transparent;font:12px inherit;cursor:pointer}
+#cardTable .per2 input{width:56px;flex:none}
+#cardTable td.ea{position:relative}
+#cardTable td.ea.empty input{display:none}
+#cardTable td.ea:not(.empty) .plus{display:none}
+.plus{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--g1);background:#fff;color:var(--g1);font:700 18px/1 inherit;cursor:pointer;padding:0}
+.plus:hover{background:var(--g1);color:#fff}
+.viewer .plus{display:none}
+.addrow{width:100%;height:34px;border:1.5px dashed var(--g1);border-radius:8px;background:#f3f9f1;color:var(--g1);font:700 20px/1 inherit;cursor:pointer}
+.addrow:hover{background:var(--g1);color:#fff}
+#cardTable tfoot td{border:0;padding:8px 0 0}
+.np .x{border:0;background:none;color:#b42318;cursor:pointer;font-size:18px}
+.savemsg{min-height:16px;margin:-6px 0 8px;text-align:right;font-size:12px;font-weight:600;color:var(--g1)}
+.pw{display:flex;flex-direction:column;min-width:0;gap:1px}
+.pw #who{overflow:hidden;text-overflow:ellipsis}
+.role{font-size:10px;letter-spacing:.8px;color:#f3d46a;font-weight:800}.role:empty{display:none}
+.pc select{width:58px}
+@media print{.savemsg,#cardTable tfoot,.plus{display:none!important}#cardTable{min-width:0}}
+.np button.addrow{width:100%;height:34px;border:1.5px dashed var(--g1);border-radius:8px;background:#f3f9f1;color:var(--g1);font:700 20px/1 inherit;cursor:pointer}
+.np button.addrow:hover{background:var(--g1);color:#fff}
+#cardTable .pc input{flex:none;width:86px}
+#cardTable .pc input{min-width:0;width:86px}

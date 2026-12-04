@@ -321,3 +321,14 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 .dlg .cfmsg{margin:0;color:#44544a;font-size:14px;line-height:1.45}
 .dlg .btn.dng{background:#b42318;border-color:#b42318;color:#fff}
 .dlg .btn.dng:hover{background:#8f1b12}
+
+/* ---- letterhead header, centered day count ---- */
+.csf6 .hd{border-bottom:2px solid #000;padding-bottom:6px;align-items:center}
+.csf6 .hd .c{text-align:left;font:12px/1.4 Tahoma,Verdana,Arial,sans-serif}
+.csf6 .hd .t2{font-weight:700;font-size:14px;font-style:normal}
+.csf6 .hd .lk{color:#1a4bb8;text-decoration:underline}
+.csf6 h1.ttl{text-align:center;margin:10px 0 8px;font-size:24px;letter-spacing:.3px}
+.csf6 input[name=days]{text-align:center;-moz-appearance:textfield}
+.csf6 input[name=days]::-webkit-outer-spin-button,.csf6 input[name=days]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+@media print{.csf6 h1.ttl{font-size:19px;margin:6px 0 4px}}
+.csf6.cap h1.ttl{font-size:19px;margin:6px 0 4px}

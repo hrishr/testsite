@@ -1,323 +1,716 @@
-:root{--g1:#276749;--g2:#1f4d33;--gold:#d4a72c;--bg:#dcedda;--ink:#1d2b22;--paper:#fff}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
-.bar{background:linear-gradient(var(--g1),var(--g2));color:#fff;display:flex;align-items:center;gap:14px;padding:8px 20px}
-.top{border-bottom:4px solid var(--gold)}
-.top img{width:52px;height:52px}
-.top h1{margin:0;font:600 22px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.5px}
-.top h2{margin:2px 0 0;font-size:13px;color:#f3d46a;letter-spacing:1px}
-.user{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px}
-.bottom{margin-top:auto;border-top:3px solid var(--gold);justify-content:center;font-size:12px;font-weight:600;padding:18px}
-main{padding:16px 20px;flex:1}
-#app{display:flex;gap:16px;align-items:flex-start}
-#app[hidden],[hidden]{display:none!important}
-.panel{background:var(--paper);border:1px solid #b9d4b6;border-radius:10px;padding:14px}
-.center{max-width:420px;margin:60px auto;text-align:center}
-.error{color:#b42318;font-size:13px}
-.btn{background:var(--g1);color:#fff;border:1px solid var(--g1);border-radius:6px;padding:8px 14px;font:600 13px inherit;cursor:pointer}
-.btn:hover{background:var(--g2)}
-.btn.ghost{background:#fff;color:var(--g1)}.btn.ghost:hover{background:#eef7ec}
-.btn.danger{background:#fff;color:#b42318;border-color:#b42318}
-.btn.full{width:100%;margin:8px 0}
-.top .btn.ghost{padding:5px 10px}
-.list input{width:100%;padding:8px;border:1px solid #b9d4b6;border-radius:6px}
-.list ul{list-style:none;margin:0;padding:0;max-height:62vh;overflow:auto}
-.list li{padding:8px;border-bottom:1px solid #e3efe1;cursor:pointer;font-size:13px}
-.list li small{display:block;color:#5a6b60}
-.list li:hover,.list li.on{background:#eef7ec;border-left:3px solid var(--gold)}
-.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-#msg{font-size:13px;color:var(--g1);font-weight:600}
-.card h3{text-align:center;margin:0 0 12px;letter-spacing:2px}
-.head{display:grid;grid-template-columns:2fr 2fr 1fr;gap:12px;margin-bottom:12px}
-.head label{font-size:11px;font-weight:700;color:var(--g1)}
-.head input{display:block;width:100%;margin-top:3px;padding:7px;border:0;border-bottom:1.5px solid var(--ink);background:#fbfdf9;font:15px inherit}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:1000px;font-size:12px}
-th,td{border:1px solid var(--ink);padding:0;text-align:center}
-th{background:#e8f3e5;padding:5px 3px;font-size:11px}
-td input{width:100%;border:0;padding:6px 3px;background:transparent;text-align:center;font:12px inherit}
-td input:focus{outline:2px solid var(--gold);background:#fffbe9}
-td input.bal{font-weight:700;color:var(--g2)}
-td:nth-child(1){min-width:130px}td:nth-child(1) select,td:nth-child(1) input{width:100%;border:0;background:transparent;font:12px inherit;text-align:center;padding:4px 2px}td:nth-child(2) input{min-width:130px}td:nth-child(11) input{min-width:150px}
-.np button{border:0;background:none;color:#b42318;cursor:pointer;font-size:16px}
-.hint{font-size:11px;color:#5a6b60;margin:8px 0 0}
-@media(max-width:800px){#app{grid-template-columns:1fr}.head{grid-template-columns:1fr}.top h1{font-size:14px}}
-@media print{.top,.bottom,.list,.tools,.np,.hint{display:none!important}body,main{background:#fff;padding:0}#app{display:block}.panel{border:0;padding:0}@page{margin:10mm}}
+/* ---- 1. Paste your Firebase web app config here (Project settings > Your apps) ---- */
+const firebaseConfig = {
+  apiKey: "AIzaSyCuwwqLUV34AeKR9YJRt44aoSeQYSoHDQs",
+  authDomain: "leave-computation.firebaseapp.com",
+  projectId: "leave-computation",
+  storageBucket: "leave-computation.firebasestorage.app",
+  messagingSenderId: "701888959391",
+  appId: "1:701888959391:web:4a8e8c93ee863b0c50a3aa"
+};
+const ALLOWED_DOMAIN = "cbsua.edu.ph";
+const SUPER_ADMIN = "hris.hr@cbsua.edu.ph";
 
-.per input{display:block;width:70px;margin:6px auto 0;padding:4px;border:1px solid var(--ink);border-radius:4px;text-align:center;font:600 12px inherit}
-input:disabled,select:disabled{color:inherit;opacity:1;-webkit-text-fill-color:var(--ink);background:transparent;appearance:none;-webkit-appearance:none}
-.badge{margin-left:auto;font-size:11px;font-weight:700;background:var(--gold);color:var(--g2);padding:3px 9px;border-radius:99px}
-#admin{margin-bottom:12px}#admin h3{font-size:14px}
-.addadm{display:flex;gap:8px}.addadm input{flex:1;padding:8px;border:1px solid #b9d4b6;border-radius:6px}
-#alist{list-style:none;padding:0;margin:10px 0 0;font-size:13px}
-#alist li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e3efe1}
-#alist button{border:0;background:none;color:#b42318;cursor:pointer;font-weight:600}
-@media print{.per input{border:0}.badge{display:none}}
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.firestore(), col = db.collection("leaveCards"), admins = db.collection("admins");
+const $ = id => document.getElementById(id);
+function printAs(o) { // page orientation for this print only (card = landscape, leave form = portrait)
+  const st = document.createElement("style"); st.textContent = `@page{size:${o};margin:${o === "portrait" ? "8mm" : "10mm"}}`;
+  document.head.appendChild(st);
+  const done = () => { st.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done); window.print();
+}
+const MONTHS = ["Jan.","Feb.","Mar.","Apr.","May","June","July","Aug.","Sept.","Oct.","Nov.","Dec."];
+const F = ["month","range","partCode","part","vEarn","vAbsW","vBal","vAbsWo","sEarn","sAbsW","sBal","sAbsWo","action"];
+let curId = null, all = [], user = null, isAdmin = false, isSuper = false;
 
-.head .em{grid-column:1/-1}
-.list h4{margin:0 0 8px;font-size:12px;color:var(--g1);letter-spacing:1px}
-.list li.yr{font-weight:700;font-size:15px;text-align:center;border:1px solid #b9d4b6;border-radius:8px;margin-bottom:6px}
-.list li.yr.on{background:var(--g1);color:#fff;border-left:1px solid var(--g1)}
-.list li.yr small{color:inherit;opacity:.8;font-weight:400}
-
-.years{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.years button{padding:7px 18px;border:1px solid var(--g1);background:#fff;color:var(--g1);border-radius:99px;font:700 14px inherit;cursor:pointer}
-.years button.on{background:var(--g1);color:#fff}
-.viewer .list,.viewer .tools{display:none!important}
-@media print{.years{display:none}}
-
-.vmsg{background:#fff;border:1px solid #b9d4b6;border-radius:8px;padding:8px 14px;font-size:13px}
-
-.list nav{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #e3efe1}
-.nav{text-align:left;padding:9px 12px;border:1px solid transparent;border-radius:6px;background:none;color:var(--g1);font:700 13px inherit;cursor:pointer}
-.nav:hover{background:#eef7ec}
-.nav.on{background:var(--g1);color:#fff}
-#adminView h3{margin:0 0 6px;letter-spacing:2px}
-@media print{
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #adminView,.years,.list,.tools,.hint,.np{display:none!important}
-  #app{display:block}.card-wrap,.card{width:100%}
-  .scroll{overflow:visible}
-  table{min-width:0;width:100%;font-size:9px;table-layout:auto}
-  th{font-size:8px;background:#e8f3e5!important}
-  td input,td select{font-size:9px;padding:3px 1px}
-  td:nth-child(1){min-width:0}
-  .head input{border-bottom:1px solid #000;background:none;font-size:12px}
-  input::placeholder{color:transparent}
-  select{background:none}
+/* ---- auth & roles ---- */
+$("in").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({hd: ALLOWED_DOMAIN})).catch(e => $("err").textContent = e.message);
+$("out").onclick = () => auth.signOut();
+auth.onAuthStateChanged(async u => {
+  if (u && !(u.email || "").toLowerCase().endsWith("@" + ALLOWED_DOMAIN)) {
+    $("err").textContent = "Use your CBSUA Institutional Email assigned to you.";
+    return auth.signOut();
+  }
+  if (unsubCards) { unsubCards(); unsubCards = null; }
+  if (unsubApps) { unsubApps(); unsubApps = null; }
+  apps = []; appUser = null; all = []; curId = null;
+  user = u; isAdmin = isSuper = false;
+  if (u) {
+    const em = u.email.toLowerCase();
+    isSuper = em === SUPER_ADMIN;
+    try { isAdmin = isSuper || (await admins.doc(em).get()).exists; } catch (e) {}
+  }
+  $("login").hidden = !!u; $("app").hidden = !u; $("out").hidden = !u;
+  $("who").textContent = u ? u.email : "";
+  if (u) { const av = $("avatar"); av.style.backgroundImage = u.photoURL ? `url("${u.photoURL}")` : ""; av.textContent = u.photoURL ? "" : (u.displayName || u.email)[0].toUpperCase(); }
+  if (u) { $("role").textContent = isAdmin ? (isSuper ? "SUPER ADMIN" : "ADMIN") : ""; applyRole(); appInit = false; curApp = null; showView("cards");
+    if (!isAdmin) $("name").value = u.displayName || u.email;   // show the signed-in name right away
+    startApps();
+    if (isAdmin) await loadList(); else await watchCards();
+    if (!isAdmin && all.length) { curId = all[0].id; fill(all[0]); render(); }
+    else { clearCard(); if (!isAdmin) $("name").value = u.displayName || u.email; } }
+});
+function applyRole() {
+  document.body.classList.toggle("viewer", !isAdmin);
+  document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
+  $("navnew").hidden = !isAdmin;
+  $("navadm").hidden = !isSuper;
+  const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
+  lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapplied", isAdmin ? "Leave Applications" : "Leave Applied");
+  $("newApp").hidden = isAdmin; $("navcred").hidden = $("navavail").hidden = $("navapply").hidden = $("navapproved").hidden = isAdmin;
+  if (!isSuper && !$("adminView").hidden) showView("cards");
+  document.querySelectorAll(".np button").forEach(b => b.hidden = !isAdmin);
 }
 
-/* ---- modern collapsible sidebar ---- */
-.sidebar{--sb:#0e2a1b;position:sticky;top:12px;width:230px;flex:none;min-height:calc(100vh - 190px);background:linear-gradient(180deg,#0e2a1b,#133a27);color:#fff;border-radius:18px;padding:14px 12px;display:flex;flex-direction:column;gap:18px;box-shadow:0 10px 30px rgba(14,42,27,.35);transition:width .3s ease;z-index:5}
-.sidebar.collapsed{width:72px}
-.sb-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.avatar{width:40px;height:40px;border-radius:50%;background:#d4a72c center/cover;color:#0e2a1b;font-weight:800;display:grid;place-items:center;flex:none}
-.sb-toggle{width:30px;height:30px;border:0;border-radius:8px;background:#fff;color:var(--sb);display:grid;place-items:center;cursor:pointer;flex:none}
-.sb-toggle .ic{width:16px;height:16px;transition:transform .3s}
-.sidebar.collapsed .sb-top{flex-direction:column}
-.sidebar.collapsed .sb-toggle .ic{transform:rotate(180deg)}
-.sb-nav,.sb-bottom{display:flex;flex-direction:column;gap:6px}
-.sb-bottom{margin-top:auto}
-.sidebar .nav{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:#e6f1e9;font:500 14px inherit;text-align:left;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
-.sidebar .nav[hidden]{display:none}
-.sidebar .nav:hover{background:rgba(255,255,255,.12)}
-.sidebar .nav.on{background:#fff;color:var(--sb);font-weight:700}
-.sidebar .prof{cursor:default}.sidebar .prof:hover{background:none}
-.sidebar .prof .lbl{overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.85}
-.ic{width:20px;height:20px;flex:none}
-.sidebar.collapsed .lbl{display:none}
-.sidebar.collapsed .nav{justify-content:center;padding:11px 0}
-.tip{display:none;position:absolute;left:calc(100% + 14px);top:50%;transform:translate(-6px,-50%);background:#fff;color:var(--sb);padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:all .3s ease}
-.sidebar.collapsed .tip{display:block}
-.sidebar.collapsed .nav:hover .tip{opacity:1;transform:translate(0,-50%)}
-.main{flex:1;min-width:0;display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
-.main.wide{grid-template-columns:1fr}
-.viewer .main{grid-template-columns:1fr}
-@media(max-width:800px){
-  #app{flex-direction:column}
-  .sidebar,.sidebar.collapsed{position:static;width:100%;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
-  .sb-toggle,.tip{display:none!important}
-  .sb-nav,.sb-bottom{flex-direction:row;margin:0}.sb-bottom{margin-left:auto}
-  .sidebar.collapsed .lbl{display:inline}
-  .main{grid-template-columns:1fr}
+/* ---- table ---- */
+const n = v => parseFloat(v) || 0, f3 = v => (Math.round(v * 1000) / 1000).toFixed(3);
+const days = (m, y) => [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m];
+const earnedFor = (r, mi) => { // Table II: days x 1.25 / 30; a whole month = 1.250; day 31 earns nothing
+  const m = /(\d+)\s*-\s*(\d+)/.exec(r || ""); if (!m) return "";
+  let a = +m[1]; const b = +m[2], y = n($("yr").value) || new Date().getFullYear();
+  const [sy, sm, sd] = ($("first").value || "").split("-").map(Number);
+  if (sy === y && sm - 1 === mi) a = Math.max(a, sd);          // started mid-month: days before are not counted
+  return earnedCalc(a, b, mi, y);
+};
+function earnedCalc(a, b, mi, y) {
+  if (mi >= 0 && a === 1 && b >= days(mi, y)) return "1.250";
+  const d = Math.min(b, 30) - a + 1; // day 31 earns nothing
+  return f3(Math.max(d, 0) * 1.25 / 30);
 }
-@media print{.sidebar{display:none!important}.main{display:block}}
-
-/* ---- leave credits ---- */
-.vt{margin:0 0 4px;letter-spacing:2px}
-.cred{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:12px 0 16px}
-.cr-card{background:#fff;border:1px solid #b9d4b6;border-left:6px solid var(--gold);border-radius:12px;padding:16px}
-.cr-card h4{margin:0;font-size:13px;color:var(--g1);letter-spacing:1px;text-transform:uppercase}
-.cr-card .big{font-size:40px;font-weight:800;color:var(--g2);line-height:1.1;margin-top:6px}
-.cr-card small{color:#5a6b60}
-.cr-card .mini{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:12px;color:#44544a}
-.cr-card.tot{background:linear-gradient(135deg,#0e2a1b,#133a27);border-color:#0e2a1b;border-left-color:var(--gold)}
-.cr-card.tot h4,.cr-card.tot .big,.cr-card.tot small,.cr-card.tot .mini{color:#fff}
-.sec-t{margin:0 0 8px;font-size:12px;color:var(--g1);letter-spacing:1px}
-table.ent{min-width:0;font-size:13px}
-table.ent th{text-align:left;padding:8px;background:#e8f3e5}
-table.ent td{text-align:left;padding:8px;border-color:#cfe2cc}
-@media print{#creditsView{display:none!important}}
-
-/* ---- fixes + new views ---- */
-table.lst{min-width:0;font-size:13px}
-table.lst th{text-align:left;padding:8px;background:#e8f3e5}
-table.lst td{text-align:left;padding:8px;border-color:#cfe2cc}
-table.lst td.num,table.lst th.num{text-align:right}
-table.lst .btn{padding:4px 10px;margin-right:4px}
-table.lst tfoot td{font-weight:700;background:#f3f9f1}
-.bigtot{background:linear-gradient(135deg,#0e2a1b,#133a27);color:#fff;border-radius:12px;padding:18px;margin:12px 0}
-.bigtot h4{margin:0;font-size:12px;letter-spacing:1px}.bigtot .big{font-size:46px;font-weight:800;line-height:1.1}
-@media print{#availView,#appliedView{display:none!important}}
-
-/* ---- Application for Leave: copy of CS Form No. 6 (Rev. 2020) ---- */
-.atools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-#appMsg{font-size:13px;font-weight:600;color:var(--g1)}
-.csf6{background:#fff;color:#000;font:13px Arial,Helvetica,sans-serif;max-width:880px;border:1px solid #b9d4b6;border-radius:6px;padding:8px 10px}
-.csf6 fieldset{border:0;margin:0;padding:0;min-width:0}
-.csf6 .rev{font-style:italic;font-weight:700;font-size:11px;line-height:1.25}
-.csf6 .hd{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:0 0 8px}
-.csf6 .hd .l{display:flex;align-items:center;gap:6px}.csf6 .hd .l img{height:82px;width:auto}
-.csf6 .hd .r img{height:66px;width:auto}
-.csf6 .hd .c{text-align:center;line-height:1.4}
-.csf6 .hd .t1{font-weight:700;font-size:14px}.csf6 .hd .t2{font-weight:700;font-style:italic;font-size:14px}.csf6 .hd .t3{font-weight:700;font-style:italic;font-size:13px}
-.csf6 .hd h1{margin:12px 0 0;font-size:25px;letter-spacing:.3px}
-.csf6 .rw{border-top:1px solid #000;padding:6px 4px}
-.csf6 .one{display:grid;grid-template-columns:33% 67%;gap:8px}
-.csf6 .nm{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:2px 10px;align-items:end}
-.csf6 .nm .c{text-align:left}
-.csf6 .three{display:grid;grid-template-columns:1.5fr 2fr 1.3fr;gap:14px}.csf6 .three .ln,.csf6 .one .p{min-width:0}
-.csf6 .hl{font-size:13.5px}.csf6 .hl.ind{margin:14px 0 0 24px}.csf6 .gap{height:10px}
-.csf6 .sbar{border-top:3px double #000;border-bottom:3px double #000;text-align:center;font-weight:700;font-size:16px;padding:3px 0}
-.csf6 .two{display:grid;grid-template-columns:55% 45%;border-bottom:1px solid #000}
-.csf6 .two>div{padding:6px 6px 8px;display:flex;flex-direction:column;min-width:0}.csf6 .two>div+div{border-left:1px solid #000}
-.csf6 .ln{display:flex;align-items:flex-end;gap:6px;margin:8px 0 2px}.csf6 .ln.lg{margin:16px 0 2px}.csf6 .ln.mid{justify-content:center;margin:12px 0}
-.csf6 input[type=text],.csf6 input[type=date],.csf6 input[type=number]{border:0;border-bottom:1px solid #000;border-radius:0;background:transparent;font:inherit;padding:2px 3px;min-width:0;flex:1;width:100%}
-.csf6 .nm input,.csf6 .one>.p>input{padding:3px}
-.csf6 .cb{display:flex;align-items:center;gap:6px;margin:6px 0;line-height:1.2;cursor:pointer}
-.csf6 .cb small{font-size:8.5px}.csf6 .cb input[type=text]{margin-left:2px}
-.csf6 input[type=checkbox]{-webkit-appearance:none;appearance:none;width:14px;height:14px;border:1px solid #000;margin:0;flex:none;background:#fff;position:relative;cursor:pointer;border-radius:0}
-.csf6 input[type=checkbox]:checked::after{content:"\2713";position:absolute;left:1px;top:-4px;font-size:15px;font-weight:700}
-.csf6 .it{font-style:italic;margin:9px 0 2px}
-.csf6 .u{display:inline-block;border-bottom:1px solid #000;height:14px;min-width:48px}
-.csf6 .u.w{width:46%}.csf6 .u.s{width:56px;margin-right:4px}.csf6 .u.grow{flex:1}
-.csf6 .u.full{display:block;width:100%}.csf6 .u.ml{margin-top:18px}
-.csf6 .ap{margin:7px 0}
-.csf6 .off{margin-top:auto;padding-top:22px;text-align:center}
-.csf6 .off .sg{border-bottom:1px solid #000;min-height:18px;font-weight:700;padding-top:6px}
-.csf6 .off .u.full{margin-bottom:2px}
-.csf6 .crt{border-collapse:collapse;width:100%;min-width:0!important;table-layout:fixed;margin:2px 0 6px}
-.csf6 .crt td{border:1px solid #000;text-align:center;padding:4px;height:27px;font-size:13px}
-.csf6 .crt td.nb{border-top:1px solid #000}
-.csf6 .fin{text-align:center;padding:30px 0 4px}.csf6 .fin .w{width:290px;margin:0 auto}
-.csf6 input:disabled{opacity:1}
-@media print{
-  .atools,#appList{display:none!important}
-  .csf6{border:0;border-radius:0;padding:0;max-width:none;font-size:10.5px;zoom:.8}
-  .csf6 .hl{font-size:11px}.csf6 .hd h1{font-size:20px;margin-top:6px}.csf6 .hd .l img{height:64px}.csf6 .hd .r img{height:52px}
-  .csf6 .nm input,.csf6 .one>.p>input{border-bottom:0}
-  .csf6 input[type=text],.csf6 input[type=date],.csf6 input[type=number]{font-weight:700;font-size:11px}
-  .csf6 input[type=date]::-webkit-calendar-picker-indicator{display:none}
-  .csf6 input::placeholder{color:transparent}
-  .csf6 .cb{margin:4px 0}.csf6 .it{margin:6px 0 1px}.csf6 .ln{margin:6px 0 1px}
-  .csf6 .fin{padding-top:12px}.csf6 .off{padding-top:8px}.csf6 .u.ml{margin-top:10px}
-  .csf6 .crt td{height:22px;font-size:11px}
+const setEarned = (tr, r) => { const e = earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value)); if (e) ["vEarn", "sEarn"].forEach(k => tr.querySelector(`[data-k="${k}"]`).value = e); };
+const rangeFor = m => { // the first month of a new employee starts on the 1st day of service
+  const y = n($("yr").value) || new Date().getFullYear(), [sy, sm, sd] = ($("first").value || "").split("-").map(Number);
+  return sy === y && sm - 1 === m ? `${sd}-${days(m, y)}` : `1-${days(m, y)}`;
+};
+const LEAVES = [["T", "Tardiness / Undertime"], ["A", "Absent"], ["VL", "Vacation Leave"], ["FL", "Mandatory/Forced Leave"], ["SL", "Sick Leave"], ["ML", "Maternity Leave"], ["PL", "Paternity Leave"], ["SPL", "Special Privilege Leave"], ["SOLO", "Solo Parent Leave"], ["STUDY", "Study Leave"], ["VAWC", "10-Day VAWC Leave"], ["RP", "Rehabilitation Privilege"], ["SLBW", "Special Leave Benefits for Women"], ["CL", "Special Emergency (Calamity) Leave"], ["AL", "Adoption Leave"], ["WL", "Wellness Leave"]];
+const phOf = c => !c ? "" : c === "T" ? "0-0-0" : "0"; // T = days-hours-minutes, the others = days
+function addRow(d = {}) {
+  const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
+  const opts = '<option value="">--</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
+  const lopts = '<option value=""></option>' + LEAVES.map(([c, nm]) => `<option value="${c}" data-n="${nm}"${d.partCode === c ? " selected" : ""}>${c}</option>`).join("");
+  const cell = k => /Earn$/.test(k) // Earned: "+" until credit is added
+    ? `<td class="ea${d[k] ? "" : " empty"}"><button type="button" class="plus" title="Add earned credit">+</button><input data-k="${k}" value="${esc(d[k])}"></td>`
+    : `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`;
+  tr.innerHTML = `<td><div class="per2"><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></div></td>` +
+    `<td><div class="pc${d.partCode ? " on" : ""}"><select data-k="partCode">${lopts}</select><span class="br">[</span><input data-k="part" value="${esc(d.part)}" placeholder="${phOf(d.partCode)}"><span class="br">]</span></div></td>` +
+    F.slice(4).map(cell).join("") +
+    `<td class="np"><button type="button" class="x" title="Delete row">&times;</button></td>`;
+  const sel = tr.querySelector('[data-k="partCode"]'); // closed: short code, open: code and leave name
+  const shorten = () => [...sel.options].forEach(o => o.textContent = o.value);
+  const expand = () => [...sel.options].forEach(o => o.textContent = o.value ? `${o.value} - ${o.dataset.n}` : "");
+  sel.addEventListener("focus", expand); sel.addEventListener("blur", shorten); sel.addEventListener("change", () => setTimeout(shorten, 0));
+  tr.querySelector(".x").onclick = () => { tr.remove(); calc(); scheduleSave(); };
+  tr.querySelectorAll(".plus").forEach(b => b.onclick = () => { // add the earned credit (partial in the 1st month of service)
+    const inp = b.parentElement.querySelector("input"), r = tr.querySelector('[data-k="range"]').value;
+    const v = (r && earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value))) || "1.250";
+    tr.querySelectorAll('[data-k="vEarn"],[data-k="sEarn"]').forEach(e => { if (e === inp || e.value === "") e.value = v; }); // VL and SL together
+    calc(); scheduleSave();
+  });
+  tr.querySelector('[data-k="month"]').onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); };
+  tr.addEventListener("input", e => { const k = e.target.dataset.k;
+    if (k === "partCode") { tr.querySelector(".pc").classList.toggle("on", !!e.target.value); tr.querySelector('[data-k="part"]').placeholder = phOf(e.target.value); }
+    if (k === "part" || k === "partCode") autoAbs(tr);
+    if (!/Bal$/.test(k)) calc(); });
+  $("rows").appendChild(tr);
 }
-@media(max-width:800px){.csf6 .one,.csf6 .three,.csf6 .two{grid-template-columns:1fr}.csf6 .two>div+div{border-left:0;border-top:1px solid #000}.csf6 .hd{grid-template-columns:1fr}.csf6 .hd .l,.csf6 .hd .r{justify-content:center;display:flex}}
+/* Particulars -> ABS. UND. W/P: T[0-0-29] = tardy/undertime (days-hours-minutes), A(2) = absent days, FL(5)/VL(n) = leave days, SL(n) = sick leave */
+const minDay = m => { // CSC conversion: minutes / 480 (8-hour day) rounded to 3 decimals, exact halves to the even digit
+  let q = Math.floor(m * 1000 / 480); const r = m * 1000 - q * 480;
+  if (2 * r > 480 || (2 * r === 480 && q % 2 === 1)) q++;
+  return q / 1000;
+};
+function parseParticulars(t) {
+  const out = {v: 0, s: 0, any: false}, RX = /([A-Za-z]+)\s*[\[(]\s*(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?){0,2})\s*[\])]/g;
+  let m;
+  while ((m = RX.exec(t || ""))) {
+    const code = m[1].toUpperCase(), p = m[2].split("-").map(x => parseFloat(x));
+    const isV = ["T", "UT", "U", "A", "ABS", "FL", "VL", "TARDY", "LATE", "UND"].includes(code), isS = code === "SL";
+    if (!isV && !isS) continue;
+    let d;
+    if (p.length === 3) d = p[0] + minDay(p[1] * 60 + p[2]); else if (p.length === 1) d = p[0]; else continue;
+    out[isS ? "s" : "v"] += d; out.any = true;
+  }
+  return out;
+}
+function autoAbs(tr) {
+  const g = k => tr.querySelector(`[data-k="${k}"]`), code = g("partCode").value, p = parseParticulars(code ? `${code}[${g("part").value}]` : g("part").value);
+  [["v", "vAbsW"], ["s", "sAbsW"]].forEach(([k, key]) => {
+    const el = g(key);
+    if (p[k] > 0) { el.value = f3(p[k]); el.dataset.auto = "1"; }
+    else if (el.dataset.auto) { el.value = ""; delete el.dataset.auto; }
+  });
+}
+function calc() { // balance = previous balance + earned - absence with pay
+  let pv = null, ps = null;
+  [...$("rows").rows].forEach((tr, i) => {
+    const g = k => tr.querySelector(`[data-k="${k}"]`);
+    const run = (prev, e, a, b) => {
+      const hasData = g(e).value !== "" || g(a).value !== "";
+      if (i === 0 && !hasData) return n(g(b).value);
+      if (prev === null) prev = 0;
+      if (!hasData && g(b).value === "") return prev;
+      const v = prev + n(g(e).value) - n(g(a).value);
+      g(b).value = f3(v); return v;
+    };
+    ["vEarn", "sEarn"].forEach(k => { const el = g(k); el.parentElement.classList.toggle("empty", el.value === ""); });
+    pv = run(pv, "vEarn", "vAbsW", "vBal");
+    ps = run(ps, "sEarn", "sAbsW", "sBal");
+  });
+}
+function applyStart() { // rows before the start month are dropped; the start month begins on the day of service
+  const [sy, sm] = ($("first").value || "").split("-").map(Number);
+  if (!sy || sy !== n($("yr").value)) return;
+  [...$("rows").rows].forEach(tr => {
+    const i = MONTHS.indexOf(tr.querySelector('[data-k="month"]').value);
+    if (i < 0) return;
+    if (i < sm - 1) tr.remove();
+    else if (i === sm - 1) {
+      const r = rangeFor(i); tr.querySelector('[data-k="range"]').value = r;
+      if (tr.querySelector('[data-k="vEarn"]').value || tr.querySelector('[data-k="sEarn"]').value) setEarned(tr, r);
+    }
+  });
+  calc();
+}
+$("first").onchange = $("yr").onchange = applyStart;
+$("addRowPlus").onclick = () => { addRow(); applyRole(); scheduleSave(); }; // "+" under the last row
 
-@media screen{.csf6 input::placeholder{color:#9aa39d;font-weight:400;font-style:normal}}
 
-.csf6 input.bn,.csf6 input.bp{display:block;text-align:center;border-bottom:1px dotted #aab3ac}
-.csf6 input.bn{font-weight:700;text-transform:uppercase;margin-top:3px}
-@media print{.csf6 input.bn,.csf6 input.bp{border-bottom:0;padding:1px}.csf6 input.bp{font-weight:400}}
+/* ---- name matching: the card is found from the name on the employee's CBSUA Google account ---- */
+const norm = t => (t || "").toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ").trim();
+function aliasesOf(full) { // "ABLAY, Atilano A." -> "Atilano Ablay", "Ablay Atilano", "Atilano A. Ablay", ... in 3 letter-cases
+  if (!full.includes(",")) return [];
+  const [sur, giv] = full.split(",").map(norm), g = giv.split(" ").filter(Boolean);
+  const words = g.filter(w => w.length > 1), mi = g.filter(w => w.length === 1).join(" ");
+  if (!sur || !words.length) return [];
+  const firsts = [...new Set([words.join(" "), words[0]])], base = new Set();
+  firsts.forEach(f => {
+    base.add(`${f} ${sur}`); base.add(`${sur} ${f}`);
+    if (mi) [mi, mi + "."].forEach(m => { base.add(`${f} ${m} ${sur}`); base.add(`${sur} ${f} ${m}`); });
+  });
+  const title = t => t.replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+  return [...new Set([...base].flatMap(t => [t, t.toUpperCase(), title(t)]))];
+}
+const myKey = () => user.displayName || "";
 
-.csf6 input.bn::placeholder{text-transform:none;font-weight:400}
+/* ---- records ---- */
+function data() {
+  return {
+    name: $("name").value.trim(), division: $("div").value.trim(), firstDay: $("first").value, year: $("yr").value, aliases: aliasesOf($("name").value),
+    rows: [...$("rows").rows].map(tr => Object.fromEntries(F.map(k => [k, tr.querySelector(`[data-k="${k}"]`).value]))),
+    updatedBy: user.email, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+}
+function fill(c) {
+  $("name").value = c.name || ""; $("div").value = c.division || ""; $("first").value = c.firstDay || ""; $("yr").value = c.year || "";
+  $("rows").innerHTML = ""; (c.rows || []).forEach(addRow); calc(); applyRole();
+}
+function clearCard() { curId = null; fill({}); syncCardPanel(); }
+function syncCardPanel() { // admins see a card only after searching for one
+  const none = isAdmin && !curId;
+  $("cardPanel").hidden = none; $("cardEmpty").hidden = !none;
+  const c = all.find(x => x.id === curId);
+  $("curname").textContent = isAdmin && c ? `${c.name}${c.year ? " \u00b7 " + c.year : ""}` : "";
+}
+async function openCard(c) {
+  await flushSave(); curId = c.id; fill(c); setStatus("");
+  $("q").value = ""; $("cards").hidden = true; render();
+}
+function renderResults() { // search list in the top bar
+  const q = norm($("q").value), ul = $("cards");
+  const list = all.filter(c => !q || norm(`${c.name} ${c.division || ""} ${c.year || ""}`).includes(q)).slice(0, 60);
+  ul.innerHTML = list.length ? "" : '<li class="none">No employee found</li>';
+  list.forEach(c => { const li = document.createElement("li"); li.className = c.id === curId ? "on" : ""; li.innerHTML = `<b>${c.name}</b><small>${c.division || ""}${c.year ? " \u00b7 " + c.year : ""}</small>`; li.onclick = () => openCard(c); ul.appendChild(li); });
+  ul.hidden = false;
+}
+$("q").oninput = $("q").onfocus = renderResults;
+document.addEventListener("click", e => {
+  if (!e.target.closest("#cardTop .srch")) $("cards").hidden = true;
+  if (!e.target.closest("#appTop .srch")) $("ures").hidden = true;
+});
+/* new leave card (dialog in the sidebar) */
+function confirmBox(title, msg, okText = "OK", danger = false) { // themed replacement for confirm()
+  return new Promise(res => {
+    const d = $("confirmDlg"); $("cfTitle").textContent = title; $("cfMsg").textContent = msg;
+    $("cfOk").textContent = okText; $("cfOk").className = "btn" + (danger ? " dng" : "");
+    const done = v => { d.oncancel = null; if (d.open) d.close(); res(v); };
+    $("cfOk").onclick = () => done(true); $("cfCancel").onclick = () => done(false); d.oncancel = () => done(false);
+    d.showModal();
+  });
+}
+const alertBox = (title, html) => { $("alertTitle").textContent = title; $("alertMsg").innerHTML = html; $("alertDlg").showModal(); };
+$("alertOk").onclick = () => $("alertDlg").close();
+$("navnew").onclick = () => { ["ncName", "ncDiv", "ncFirst"].forEach(i => $(i).value = ""); $("ncErr").textContent = ""; $("newDlg").showModal(); $("ncName").focus(); };
+$("ncCancel").onclick = () => $("newDlg").close();
+$("ncOk").onclick = async () => {
+  const name = $("ncName").value.trim(), aliases = aliasesOf(name);
+  if (!aliases.length) return $("ncErr").textContent = "Write the name as SURNAME, Given name M.";
+  const y = new Date().getFullYear(), first = $("ncFirst").value, [sy, sm, sd] = first.split("-").map(Number);
+  let rows = [];
+  if (sy === y) { const i = sm - 1, e = earnedCalc(sd, days(i, y), i, y); // first month of a new employee
+    rows = [{month: MONTHS[i], range: `${sd}-${days(i, y)}`, partCode: "", part: "", vEarn: e, vAbsW: "", vBal: e, vAbsWo: "", sEarn: e, sAbsW: "", sBal: e, sAbsWo: "", action: ""}]; }
+  const card = {name, division: $("ncDiv").value.trim(), firstDay: first, year: String(y), aliases, rows, createdBy: user.email, updatedBy: user.email};
+  const add = autoMonths(card); if (add) Object.assign(card, add);
+  try {
+    const ref = await col.add({...card, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+    const item = {...card, id: ref.id, updatedAt: {seconds: Math.floor(Date.now() / 1000)}};
+    all.push(item); all.sort((x, z) => (x.name || "").localeCompare(z.name || ""));
+    $("newDlg").close(); showView("cards"); await openCard(item);
+  } catch (e) { $("ncErr").textContent = e.message; }
+};
+let saveTimer = null, saving = false, dirty = false;
+const setStatus = t => { $("msg").textContent = t; };
+function scheduleSave() { if (!isAdmin) return; clearTimeout(saveTimer); setStatus("Unsaved changes..."); saveTimer = setTimeout(autoSave, 1200); }
+async function flushSave() { if (saveTimer) { clearTimeout(saveTimer); await autoSave(); } }
+async function autoSave() { // every change is saved by itself
+  saveTimer = null;
+  if (!isAdmin) return;
+  if (saving) { dirty = true; return; }
+  const d = data();
+  if (!d.name) return setStatus("Enter the employee name to start saving.");
+  if (!d.aliases.length) return setStatus("Write the name as SURNAME, Given name M. to save.");
+  saving = true; setStatus("Saving...");
+  try {
+    if (curId) await col.doc(curId).set(d, {merge: true});
+    else { const ref = await col.add({...d, createdBy: user.email}); curId = ref.id; }
+    const item = {...d, id: curId, updatedAt: {seconds: Math.floor(Date.now() / 1000)}}, i = all.findIndex(x => x.id === curId);
+    if (i >= 0) all[i] = {...all[i], ...item}; else all.push(item);
+    all.sort((x, y) => (x.name || "").localeCompare(y.name || "")); render();
+    setStatus("All changes saved \u2713");
+  } catch (e) { setStatus("Error: " + e.message); }
+  saving = false; if (dirty) { dirty = false; scheduleSave(); }
+}
+const edited = e => { if (e.target.closest("#cardPanel")) scheduleSave(); };
+$("cardView").addEventListener("input", edited); $("cardView").addEventListener("change", edited);
+window.addEventListener("pagehide", () => { if (saveTimer) autoSave(); });
+window.addEventListener("beforeprint", () => { // Ctrl+P on the card prints it landscape
+  if ($("app").hidden || $("cardView").hidden) return;
+  const st = document.createElement("style"); st.id = "pgland"; st.textContent = "@page{size:landscape;margin:10mm}"; document.head.appendChild(st);
+});
+window.addEventListener("afterprint", () => { const st = $("pgland"); if (st) st.remove(); });
+let unsubCards = null;
+function watchCards() { // employees: their card(s) update live when HRMDO changes them
+  if (unsubCards) unsubCards();
+  return new Promise(resolve => {
+    let first = true; const done = () => { if (first) { first = false; resolve(); } };
+    unsubCards = col.where("aliases", "array-contains", myKey()).onSnapshot(s => {
+      all = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => n(b.year) - n(a.year)); loadErr = "";
+      if (first) done(); else refreshViews();
+    }, e => { all = []; loadErr = e.message; render(); done(); });
+  });
+}
+function refreshViews() { // keep the year that is open, redraw whichever page is showing
+  const cur = all.find(c => c.id === curId) || all[0];
+  if (cur) { curId = cur.id; fill(cur); } else { curId = null; fill({}); $("name").value = user.displayName || user.email; }
+  render();
+  if (!$("creditsView").hidden) renderCredits();
+  if (!$("availView").hidden) renderAvail();
+  if (!$("applyView").hidden) updateCredits();
+}
+let loadErr = "";
+function autoMonths(c) { // adds rows for months that have begun since the last row (earned 1.250, Particulars empty)
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  if (n(c.year) !== y || !(c.rows || []).length) return null;
+  const idx = r => MONTHS.indexOf(r.month);
+  const lastIdx = Math.max(-1, ...c.rows.filter(r => r.vEarn || r.sEarn).map(idx)); // months that already earned
+  const [ay, am] = (c.autoMonth || "").split("-").map(Number), autoIdx = ay === y ? am - 1 : -1;
+  const from = Math.max(lastIdx, autoIdx) + 1;
+  if (lastIdx < 0 || from > m) return null;
+  const prev = [...c.rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  let v = n(prev.vBal), s = n(prev.sBal); const rows = [...c.rows];
+  for (let i = from; i <= m; i++) {
+    v += 1.25; s += 1.25;
+    rows.push({month: MONTHS[i], range: `1-${days(i, y)}`, partCode: "", part: "", vEarn: "1.250", vAbsW: "", vBal: f3(v), vAbsWo: "", sEarn: "1.250", sAbsW: "", sBal: f3(s), sAbsWo: "", action: ""});
+  }
+  return {rows, autoMonth: `${y}-${String(m + 1).padStart(2, "0")}`};
+}
+async function loadList() {
+  loadErr = "";
+  try {
+    const s = isAdmin ? await col.orderBy("name").get() : await col.where("aliases", "array-contains", myKey()).get();
+    all = s.docs.map(d => ({id: d.id, ...d.data()}));
+    if (isAdmin) all.forEach(c => { // new month rows (does not change "updatedAt")
+      const add = autoMonths(c);
+      if (add) { Object.assign(c, add); col.doc(c.id).update(add).catch(() => {}); }
+    });
+    if (isAdmin) all.forEach(c => { // refresh name matching for cards saved before it existed
+      const a = aliasesOf(c.name || "");
+      if (a.length && JSON.stringify(a) !== JSON.stringify(c.aliases || [])) { c.aliases = a; col.doc(c.id).update({aliases: a}).catch(() => {}); }
+    });
+    if (!isAdmin) all.sort((a, b) => n(b.year) - n(a.year)); // newest year first
+  } catch (e) { all = []; loadErr = e.message; }
+  render();
+}
+function render() {
+  syncCardPanel();
+  if (!isAdmin) { // employees: only year buttons above their own card
+    $("years").hidden = false;
+    $("years").innerHTML = all.length ? "" : `<span class="vmsg">${loadErr ? "Cannot load your leave card: " + loadErr : "No leave card found for the name on your account (" + (user.displayName || user.email) + "). Please inform HRMDO."}</span>`;
+    all.forEach(c => {
+      const b = document.createElement("button");
+      b.textContent = c.year || "No year"; b.className = c.id === curId ? "on" : "";
+      b.onclick = () => { curId = c.id; fill(c); render(); };
+      $("years").appendChild(b);
+    });
+    return;
+  }
+  $("years").hidden = true;
+  if (!$("cards").hidden) renderResults();
+}
 
-.csf6 input.cc{border:0;text-align:center;background:transparent;padding:0;font-weight:700;width:100%;flex:none}
-.csf6 input.asof{flex:none;width:46%;text-align:center;font-weight:700}
+/* ---- admin management (super admin only) ---- */
+let appInit = false;
+function showView(v) { // sidebar views: cards / credits / avail / apply / applied / approved / admins
+  if (!$("cardView").hidden && v !== "cards") flushSave();
+  if (v === "admins" && !isSuper) v = "cards";
+  const views = {cards: "cardView", admins: "adminView", apply: "applyView", credits: "creditsView", avail: "availView", applied: "appliedView", approved: "approvedView"};
+  Object.entries(views).forEach(([k, id]) => $(id).hidden = k !== v);
+  [["navcards", "cards"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navapproved", "approved"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
+  if (v === "admins") loadAdmins();
+  if (v === "credits") renderCredits();
+  if (v === "avail") renderAvail();
+  if (v === "applied") renderApplied();
+  if (v === "approved") renderApproved();
+  if (v === "apply") { if (!appInit) { appInit = true; newApp(); } updateCredits(); }
+}
+$("navcards").onclick = () => showView("cards");
+$("navadm").onclick = () => showView("admins");
+$("navapply").onclick = () => showView("apply");
+$("navcred").onclick = () => showView("credits");
+$("navavail").onclick = () => showView("avail");
+$("navapplied").onclick = () => showView("applied");
+$("navapproved").onclick = () => showView("approved");
+async function loadAdmins() {
+  const s = await admins.get();
+  $("alist").innerHTML = `<li><span>${SUPER_ADMIN} <small>(super admin)</small></span></li>`;
+  s.docs.forEach(d => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${d.id}</span><button>Remove</button>`;
+    li.querySelector("button").onclick = async () => { if (await confirmBox("Remove admin", "Remove " + d.id + " as an admin?", "Remove", true)) { await admins.doc(d.id).delete(); loadAdmins(); } };
+    $("alist").appendChild(li);
+  });
+}
+$("aadd").onclick = async () => {
+  const em = $("aemail").value.trim().toLowerCase();
+  $("amsg").textContent = "";
+  if (!em.endsWith("@" + ALLOWED_DOMAIN)) return $("amsg").textContent = "Use an @" + ALLOWED_DOMAIN + " email.";
+  await admins.doc(em).set({addedBy: user.email, addedAt: firebase.firestore.FieldValue.serverTimestamp()});
+  $("aemail").value = ""; loadAdmins();
+};
 
-/* particulars: dropdown + [numbers] */
-.pc{display:flex;align-items:center;justify-content:center;gap:2px;padding:0 3px}
-.pc select{width:46px;flex:none;border:0;background:transparent;font:700 12px inherit;text-align:center;padding:4px 0;cursor:pointer}
-.pc .br{display:none;font-weight:700}.pc.on .br{display:inline}
-.pc input{flex:0 1 100px;min-width:60px;text-align:left}
-td:nth-child(2){min-width:170px}
-@media print{.pc select{width:auto;padding:0}.pc input{min-width:0}}
+/* ---- sidebar collapse (remembered) ---- */
+try { if (localStorage.getItem("sbCollapsed") === "1") $("sidebar").classList.add("collapsed"); } catch (e) {}
+$("toggle").onclick = () => {
+  const c = $("sidebar").classList.toggle("collapsed");
+  try { localStorage.setItem("sbCollapsed", c ? "1" : "0"); } catch (e) {}
+};
 
-/* ---- aligned card table, "+" buttons, autosave status, role in sidebar ---- */
-#cardTable{table-layout:fixed;min-width:1100px}
-#cardTable th{vertical-align:middle;text-align:center}
-#cardTable td{height:38px;vertical-align:middle;text-align:center;padding:0}
-#cardTable td input,#cardTable td select{height:34px;text-align:center}
-#cardTable .per2{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px}
-#cardTable .per2 select{width:64px;flex:none;border:0;background:transparent;font:12px inherit;cursor:pointer}
-#cardTable .per2 input{width:56px;flex:none}
-#cardTable td.ea{position:relative}
-#cardTable td.ea.empty input{display:none}
-#cardTable td.ea:not(.empty) .plus{display:none}
-.plus{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--g1);background:#fff;color:var(--g1);font:700 18px/1 inherit;cursor:pointer;padding:0}
-.plus:hover{background:var(--g1);color:#fff}
-.viewer .plus{display:none}
-.addrow{width:100%;height:34px;border:1.5px dashed var(--g1);border-radius:8px;background:#f3f9f1;color:var(--g1);font:700 20px/1 inherit;cursor:pointer}
-.addrow:hover{background:var(--g1);color:#fff}
-#cardTable tfoot td{border:0;padding:8px 0 0}
-.np .x{border:0;background:none;color:#b42318;cursor:pointer;font-size:18px}
-.savemsg{min-height:16px;margin:-6px 0 8px;text-align:right;font-size:12px;font-weight:600;color:var(--g1)}
-.pw{display:flex;flex-direction:column;min-width:0;gap:1px}
-.pw #who{overflow:hidden;text-overflow:ellipsis}
-.role{font-size:10px;letter-spacing:.8px;color:#f3d46a;font-weight:800}.role:empty{display:none}
-.pc select{width:58px}
-@media print{.savemsg,#cardTable tfoot,.plus{display:none!important}#cardTable{min-width:0}}
-.np button.addrow{width:100%;height:34px;border:1.5px dashed var(--g1);border-radius:8px;background:#f3f9f1;color:var(--g1);font:700 20px/1 inherit;cursor:pointer}
-.np button.addrow:hover{background:var(--g1);color:#fff}
-#cardTable .pc input{flex:none;width:86px}
-#cardTable .pc input{min-width:0;width:86px}
+/* ---- Apply for Leave: CSC Form No. 6 (Revised 2020) ---- */
+const appsCol = db.collection("leaveApplications");
+let apps = [], curApp = null;
+const TYPES = [["Vacation Leave","Sec. 51, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Mandatory/Forced Leave","Sec. 25, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Sick Leave","Sec. 43, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Maternity Leave","R.A. No. 11210 / IRR issued by CSC, DOLE and SSS"],["Paternity Leave","R.A. No. 8187 / CSC MC No. 71, s. 1998, as amended"],["Wellness Leave",""],["Special Privilege Leave","Sec. 21, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Solo Parent Leave","RA No. 8972 / CSC MC No. 8, s. 2004"],["Study Leave","Sec. 68, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["10-Day VAWC Leave","RA No. 9262 / CSC MC No. 15, s. 2005"],["Rehabilitation Privilege","Sec. 55, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Special Leave Benefits for Women","RA No. 9710 / CSC MC No. 25, s. 2010"],["Special Emergency (Calamity) Leave","CSC MC No. 2, s. 2012, as amended"],["Adoption Leave","R.A. No. 8552"]];
+const tx = (name, ph = "") => `<input type="text" name="${name}" placeholder="${ph}">`;
+const cb = (name, val, label, cite = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}${cite ? ` <small>(${cite})</small>` : ""}</span></label>`;
+const cbl = (name, val, label, line, ph = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}</span>${tx(line, ph)}</label>`;
+const sign = (n, p, label, ph1, ph2) => `<span class="u full"></span><input type="text" class="bn" name="${n}" placeholder="${ph1}"><input type="text" class="bp" name="${p}" placeholder="${ph2}"><div>${label}</div>`;
+const ro = n => `<input type="text" class="cc" name="${n}" readonly tabindex="-1">`;
+const U = (c = "") => `<span class="u ${c}"></span>`;
+function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
+  $("appFs").innerHTML = `
+  <div class="rev">Civil Service Form No. 6<br>Revised 2020</div>
+  <div class="hd">
+    <div class="l"><img src="logo.png" alt=""><img src="bagong.png" alt=""></div>
+    <div class="c"><div class="t1">Republic of the Philippines</div><div class="t2">CENTRAL BICOL STATE UNIVERSITY OF AGRICULTURE</div><div class="t3">San Jose, Pili, Camarines Sur</div><h1>APPLICATION FOR LEAVE</h1></div>
+    <div class="r"><img src="tuv.png" alt=""></div>
+  </div>
+  <div class="rw one"><div class="p"><div class="hl">1.&nbsp; OFFICE/DEPARTMENT</div>${tx("office")}</div>
+    <div class="p"><div class="nm"><span class="hl">2.&nbsp; NAME :</span><span class="hl c">(Last)</span><span class="hl c">(First)</span><span class="hl c">(Middle)</span><span></span>${tx("last")}${tx("first")}${tx("middle")}</div></div></div>
+  <div class="rw three"><div class="ln"><span class="hl">3.&nbsp; DATE OF FILING</span><input type="date" name="filed"></div><div class="ln"><span class="hl">4.&nbsp; POSITION</span>${tx("position", "e.g. Instructor I")}</div><div class="ln"><span class="hl">5.&nbsp; SALARY</span>${tx("salary", "e.g. 33,947.00")}</div></div>
+  <div class="sbar">6.&nbsp; DETAILS OF APPLICATION</div>
+  <div class="two">
+    <div><div class="hl">6.A&nbsp; TYPE OF LEAVE TO BE AVAILED OF</div><div class="gap"></div>${TYPES.map(([t, c]) => cb("type", t, t, c)).join("")}
+      <div class="it" style="margin-top:16px">Others:</div><div class="ln">${tx("typeOther")}</div></div>
+    <div><div class="hl">6.B&nbsp; DETAILS OF LEAVE</div><div class="gap"></div>
+      <div class="it">In case of Vacation/Special Privilege Leave:</div>${cbl("place", "Within the Philippines", "Within the Philippines", "withinPh")}${cbl("place", "Abroad", "Abroad (Specify)", "abroad")}
+      <div class="it">In case of Sick Leave:</div>${cbl("sick", "In Hospital", "In Hospital (Specify Illness)", "hospital")}${cbl("sick", "Out Patient", "Out Patient (Specify Illness)", "outpatient")}<div class="ln">${tx("sickMore")}</div>
+      <div class="it">In case of Special Leave Benefits for Women:</div><div class="ln"><span>(Specify Illness)</span>${tx("women")}</div><div class="ln">${tx("womenMore")}</div>
+      <div class="it">In case of Study Leave:</div>${cb("study", "Completion of Master's Degree", "Completion of Master's Degree")}${cb("study", "BAR/Board Examination Review", "BAR/Board Examination Review")}
+      <div class="it">Other purpose:</div>${cb("other", "Monetization of Leave Credits", "Monetization of Leave Credits")}${cb("other", "Terminal Leave", "Terminal Leave")}</div>
+  </div>
+  <div class="two">
+    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln dp">${tx("dates", "e.g. December 21-23, 28-29, 2026")}<button type="button" class="calbtn" id="calBtn" title="Pick the dates">&#128197;</button><input type="text" name="dateList" hidden><div class="calpop" id="calPop" hidden></div></div></div>
+    <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature over printed name)</div></div></div>
+  </div>
+  <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
+  <div class="two">
+    <div><div class="hl">7.A&nbsp; CERTIFICATION OF LEAVE CREDITS</div><div class="ln mid">As of <input type="text" class="asof" name="asOf" readonly tabindex="-1"></div>
+      <table class="crt"><tr><td class="nb"></td><td>Vacation Leave</td><td>Sick Leave</td></tr><tr><td><i>Total Earned</i></td><td>${ro("vlEarned")}</td><td>${ro("slEarned")}</td></tr><tr><td><i>Less this application</i></td><td>${ro("vlLess")}</td><td>${ro("slLess")}</td></tr><tr><td><i>Balance</i></td><td>${ro("vlBal")}</td><td>${ro("slBal")}</td></tr></table>
+      <div class="off"><span class="u full"></span><div>(Authorized Officer)</div></div></div>
+    <div><div class="hl">7.B&nbsp; RECOMMENDATION</div><label class="cb"><input type="checkbox" disabled><span>For approval</span></label>
+      <label class="cb"><input type="checkbox" disabled><span>For disapproval due to</span>${U("grow")}</label>${U("full ml")}${U("full ml")}${U("full ml")}
+      <div class="off">${sign("officerName", "officerPos", "(Authorized Officer)", "e.g. Juan D. Dela Cruz", "e.g. Program Chairperson")}</div></div>
+  </div>
+  <div class="two">
+    <div><div class="hl">7.C&nbsp; APPROVED FOR:</div><div class="ap">${U("s")} days with pay</div><div class="ap">${U("s")} days without pay</div><div class="ap">${U("s")} others (Specify)</div></div>
+    <div><div class="hl">7.D&nbsp; DISAPPROVED DUE TO:</div>${U("full ml")}${U("full ml")}${U("full ml")}</div>
+  </div>
+  <div class="fin"><div class="w">${sign("officialName", "officialPos", "<b>(Authorized Official)</b>", "e.g. Maria S. Santos, PhD", "e.g. Vice President for Academic Affairs")}</div></div>`;
+}
+buildForm();
+const appForm = () => $("appForm");
+const appFlash = t => { $("appMsg").textContent = t; setTimeout(() => $("appMsg").textContent = "", 5000); };
+const sig = () => { const f = appForm().elements, m = (f.middle.value || "").trim(); $("sigName").textContent = [f.first.value.trim(), m ? m[0].toUpperCase() + "." : "", f.last.value.trim()].filter(Boolean).join(" ").toUpperCase(); };
+appForm().addEventListener("input", sig);
+function fillForm(d) {
+  const f = appForm(); f.reset();
+  Object.entries(d).forEach(([k, v]) => { if (v == null || typeof v === "object") return;
+    f.querySelectorAll(`[name="${k}"]`).forEach(el => { if (el.type === "checkbox") el.checked = el.value === v; else el.value = v; }); });
+  sig();
+}
+appForm().addEventListener("change", e => { // checkboxes in one group act as a single choice
+  const t = e.target;
+  if (t.type === "checkbox" && t.checked) appForm().querySelectorAll(`input[type=checkbox][name="${t.name}"]`).forEach(o => { if (o !== t) o.checked = false; });
+  updateCredits();
+});
+function guessName() { // from the employee's own leave card, otherwise from the Google account name
+  const c = all.find(x => (x.name || "").includes(","));
+  if (c) {
+    const [sur, giv] = c.name.split(",").map(t => t.trim()), w = giv.split(/\s+/); let mid = "";
+    if (w.length > 1 && w[w.length - 1].replace(".", "").length === 1) mid = w.pop().replace(".", "");
+    return {last: sur, first: w.join(" "), middle: mid, office: c.division || ""};
+  }
+  const w = (user.displayName || "").split(/\s+/).filter(Boolean);
+  return {last: w.length > 1 ? w.pop() : "", first: w.join(" "), middle: "", office: ""};
+}
+const VLT = ["Vacation Leave", "Mandatory/Forced Leave"]; // Mandatory/Forced leave is charged against Vacation Leave
+function balances() { // latest card balance less leave applied since HRMDO last updated the card
+  const c = all[0]; if (!c) return null;
+  const rows = (c.rows || []).filter(r => r.month);
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
+  const newer = apps.filter(a => statusOf(a) === "Approved" && sec(a.approvedAt) > cut && a.id !== curApp); // deducted once approved
+  const used = t => newer.filter(a => t.includes(a.type)).reduce((s, a) => s + n(a.days), 0);
+  return {vl: n(last.vBal) - used(VLT), sl: n(last.sBal) - used(["Sick Leave"])};
+}
+function updateCredits() { // 7.A fills itself: Total Earned (available credits), Less this application, new Balance
+  if (curApp !== null || isAdmin) return;
+  const f = appForm().elements, b = balances(), set = (k, v) => { f[k].value = v; };
+  set("asOf", f.filed.value ? new Date(f.filed.value + "T00:00:00").toLocaleDateString("en-PH", {year: "numeric", month: "long", day: "numeric"}) : "");
+  if (!b) { ["vlEarned", "vlLess", "vlBal", "slEarned", "slLess", "slBal"].forEach(k => set(k, "")); return; }
+  const type = new FormData(appForm()).get("type") || "", d = n(f.days.value), v = VLT.includes(type), sk = type === "Sick Leave";
+  set("vlEarned", f3(b.vl)); set("slEarned", f3(b.sl));
+  set("vlLess", v && d ? f3(d) : ""); set("slLess", sk && d ? f3(d) : "");
+  set("vlBal", f3(b.vl - (v ? d : 0))); set("slBal", f3(b.sl - (sk ? d : 0)));
+}
+appForm().addEventListener("input", updateCredits);
+function newApp() {
+  curApp = null; $("appFs").disabled = isAdmin; $("submitApp").hidden = isAdmin; $("printApp").hidden = $("dlApp").hidden = true; $("appStatus").innerHTML = "";
+  fillForm(isAdmin ? {} : {...guessName(), filed: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)});
+  updateCredits();
+}
+function showStatus(a) { const ok = statusOf(a) === "Approved"; $("appStatus").innerHTML = `<span class="st ${ok ? "ok" : "pend"}">${ok ? "Approved" : "Pending approval"}</span>`; }
+function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; $("printApp").hidden = $("dlApp").hidden = false; showStatus(a); }
+$("newApp").onclick = newApp;
+$("printApp").onclick = () => printAs("portrait");
+$("dlApp").onclick = () => downloadForm();
+const typeOf = a => a.type === "Others" ? (a.typeOther || "Others") : a.type;
+const statusOf = a => a.status === "Approved" ? "Approved" : "Pending";
+const sec = t => (t && t.seconds) || 0;
+const fmtSec = t => t && t.seconds ? new Date(t.seconds * 1000).toLocaleDateString("en-PH", {year: "numeric", month: "short", day: "numeric"}) : "";
+const dateOf = a => fmtSec(a.createdAt) || (a.filed || "");
+function showApp(a, act) { showView("apply"); openApp(a); if (act === "print") setTimeout(() => printAs("portrait"), 250); if (act === "pdf") setTimeout(downloadForm, 250); }
 
-/* ---- one column, top bars with search lists ---- */
-.main{display:block}
-.topbar{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.srch{position:relative;flex:0 1 420px;width:100%}
-.srch .ic{position:absolute;left:12px;top:11px;width:18px;height:18px;color:var(--g1);pointer-events:none}
-.srch input{width:100%;padding:10px 12px 10px 38px;border:1.5px solid #b9d4b6;border-radius:10px;background:#fff;font:14px inherit}
-.srch input:focus{outline:none;border-color:var(--g1);box-shadow:0 0 0 3px rgba(39,103,73,.15)}
-.results{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:340px;overflow:auto;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #b9d4b6;border-radius:10px;box-shadow:0 10px 26px rgba(14,42,27,.18)}
-.results li{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;gap:1px;font-size:13px}
-.results li:hover,.results li.on{background:#eef7ec}
-.results li small{color:#5a6b60;font-size:11px}
-.results li.none{cursor:default;color:#5a6b60}.results li.none:hover{background:none}
-.curname{font-weight:800;color:var(--g2);letter-spacing:.3px;font-size:15px}
-.viewer .topbar{display:none}
-.sidebar .nav.accent{background:var(--gold);color:#0e2a1b;font-weight:700}
-.sidebar .nav.accent:hover{background:#e6bb42}
-/* ---- status, buttons in tables ---- */
-.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700}
-.st.ok{background:#d9f0df;color:#14663a}.st.pend{background:#fff1cf;color:#8a5a00}
-td.acts{white-space:nowrap;text-align:right!important}
-table.lst .btn:disabled{opacity:.4;cursor:not-allowed}
-table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
-.btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
-#appStatus{display:inline-flex;align-items:center}
-/* ---- dialogs ---- */
-.dlg{border:0;border-radius:14px;padding:20px 22px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-.dlg::backdrop{background:rgba(14,42,27,.55)}
-.dlg h3{margin:0 0 12px;letter-spacing:1.5px;color:var(--g2)}
-.dlg label{display:block;margin:10px 0;font-size:12px;font-weight:700;color:var(--g1)}
-.dlg label input{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1.5px solid #b9d4b6;border-radius:8px;font:14px inherit}
-.dlg ul{margin:6px 0 0;padding-left:20px}
-.dlgf{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-/* ---- inclusive dates picker ---- */
-.csf6 .dp{position:relative}
-.csf6 .calbtn{flex:none;width:30px;height:28px;border:1px solid #000;background:#fff;border-radius:6px;cursor:pointer;font-size:15px;line-height:1;padding:0}
-.csf6 .calpop{position:absolute;z-index:40;left:0;top:calc(100% + 4px);width:270px;background:#fff;border:1px solid #000;border-radius:10px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
-.csf6 .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.csf6 .calh button{border:0;background:#eef7ec;border-radius:6px;width:28px;height:26px;font-size:18px;cursor:pointer}
-.csf6 .calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-.csf6 .calg .dow{font-size:10px;font-weight:700;color:#5a6b60;padding:2px 0}
-.csf6 .calg .d{border:0;background:#fff;border-radius:6px;height:28px;font:12px inherit;cursor:pointer}
-.csf6 .calg .d.we{color:#9aa39d}
-.csf6 .calg .d:hover{background:#eef7ec}
-.csf6 .calg .d.sel{background:var(--g1);color:#fff;font-weight:700}
-.csf6 .calf{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px}
-.csf6 .calf button{border:1px solid var(--g1);background:#fff;color:var(--g1);border-radius:6px;padding:4px 10px;margin-left:6px;cursor:pointer;font:700 12px inherit}
-.csf6 .calf button.ok{background:var(--g1);color:#fff}
-/* ---- look of the downloaded PDF (same as the print layout) ---- */
-.csf6.cap{border:0;border-radius:0;padding:0;max-width:none;font-size:10.5px;}
-.csf6.cap .hl{font-size:11px}.csf6.cap .hd h1{font-size:20px;margin-top:6px}.csf6.cap .hd .l img{height:64px}.csf6.cap .hd .r img{height:52px}
-.csf6.cap .nm input,.csf6.cap .one>.p>input{border-bottom:0}
-.csf6.cap input[type=text],.csf6.cap input[type=date],.csf6.cap input[type=number]{font-weight:700;font-size:11px}
-.csf6.cap input[type=date]::-webkit-calendar-picker-indicator{display:none}
-.csf6.cap input::placeholder{color:transparent}
-.csf6.cap .cb{margin:4px 0}.csf6.cap .it{margin:6px 0 1px}.csf6.cap .ln{margin:6px 0 1px}
-.csf6.cap .fin{padding-top:12px}.csf6.cap .off{padding-top:8px}.csf6.cap .u.ml{margin-top:10px}
-.csf6.cap .crt td{height:22px;font-size:11px}
-.csf6.cap input.bn,.csf6.cap input.bp{border-bottom:0;padding:1px}.csf6.cap input.bp{font-weight:400}
-.csf6.cap{width:920px;box-sizing:border-box;background:#fff;margin:0;border:0;padding:0;max-width:none;border-radius:0}
-.csf6.cap .pc select{width:auto;padding:0}
-@media print{.topbar,.calpop,.calbtn,#approvedView,.sidebar{display:none!important}}
-#cardTable{min-width:1000px}
-#appliedView .topbar,#approvedView .topbar{margin-top:12px}
-#appliedView .hint{margin-bottom:0}
+/* applications are live: employees receive their own, admins everyone's */
+let unsubApps = null, appUser = null;
+function startApps() {
+  const q = isAdmin ? appsCol.orderBy("createdAt", "desc") : appsCol.where("ownerEmail", "==", user.email);
+  unsubApps = q.onSnapshot(s => {
+    apps = s.docs.map(d => ({id: d.id, ...d.data()}));
+    if (!isAdmin) apps.sort((x, y) => sec(y.createdAt) - sec(x.createdAt));
+    appsChanged();
+  }, e => { apps = []; appFlash("Cannot load applications: " + e.message); appsChanged(); });
+}
+function appsChanged() {
+  renderApplied(); renderApproved();
+  if (!$("availView").hidden) renderAvail();
+  if (!$("applyView").hidden) { updateCredits(); const a = apps.find(x => x.id === curApp); if (a) showStatus(a); }
+}
+async function deleteApp(a) { // an approved application cannot be deleted
+  if (statusOf(a) === "Approved") return;
+  if (!await confirmBox("Delete leave application", "This leave application will be deleted. This cannot be undone.", "Delete", true)) return;
+  try { await appsCol.doc(a.id).delete(); if (curApp === a.id) newApp(); } catch (e) { alertBox("Cannot delete", e.message); }
+}
+async function approveApp(a, yes) {
+  const FV = firebase.firestore.FieldValue;
+  try { await appsCol.doc(a.id).update(yes ? {status: "Approved", approvedAt: FV.serverTimestamp(), approvedBy: user.email} : {status: "Pending", approvedAt: FV.delete(), approvedBy: FV.delete()}); }
+  catch (e) { alertBox("Error", e.message); }
+}
+function fillTable(box, list, mode) { // mode: mine | approved | admin
+  const apv = mode === "approved", adm = mode === "admin";
+  if (!list.length) { box.innerHTML = `<div class="vmsg">${apv ? "No approved leave yet." : "No leave application yet."}</div>`; return; }
+  const total = list.reduce((t, a) => t + n(a.days), 0);
+  box.innerHTML = `<div class="panel scroll"><table class="lst"><thead><tr><th>${apv ? "Date approved" : "Date filed"}</th><th>Type of leave</th><th>Inclusive dates</th><th class="num">Days</th>${apv ? "" : "<th>Status</th>"}<th></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="3">Total days</td><td class="num">${total}</td><td colspan="${apv ? 1 : 2}"></td></tr></tfoot></table></div>`;
+  const tb = box.querySelector("tbody");
+  list.forEach(a => {
+    const ok = statusOf(a) === "Approved", tr = document.createElement("tr");
+    tr.innerHTML = `<td>${apv ? fmtSec(a.approvedAt) : dateOf(a)}</td><td>${typeOf(a)}</td><td>${a.dates || ""}</td><td class="num">${a.days || ""}</td>${apv ? "" : `<td><span class="st ${ok ? "ok" : "pend"}">${ok ? "Approved" : "Pending"}</span></td>`}<td class="acts"></td>`;
+    const btn = (txt, cls, fn, dis, tip) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.disabled = !!dis; if (tip) b.title = tip; b.onclick = fn; tr.querySelector(".acts").appendChild(b); };
+    btn("View", "ghost", () => showApp(a));
+    if (apv) { btn("Print", "ghost", () => showApp(a, "print")); btn("Download", "", () => showApp(a, "pdf")); }
+    else if (adm) btn(ok ? "Revoke" : "Approve", ok ? "danger" : "", () => approveApp(a, !ok));
+    else btn("Delete", "danger", () => deleteApp(a), ok, ok ? "Approved leave cannot be deleted" : "Delete this application");
+    tb.appendChild(tr);
+  });
+}
+const ownerKey = a => a.ownerEmail || a.ownerName;
+function renderApplied() { // employees: own applications; admins: search an employee, then see his or her applications
+  $("appliedTitle").textContent = isAdmin ? "LEAVE APPLICATIONS" : "LEAVE APPLIED";
+  $("appliedHint").textContent = isAdmin ? "Search an employee to open the leave applications submitted to you. Approve or revoke them here." : "Leave you applied for. A pending application can be deleted; an approved one cannot.";
+  $("appTop").hidden = !isAdmin;
+  if (!isAdmin) return fillTable($("appliedBody"), apps, "mine");
+  const a0 = apps.find(a => ownerKey(a) === appUser);
+  $("appCur").textContent = a0 ? `${a0.last}, ${a0.first}` : "";
+  if (!appUser) { $("appliedBody").innerHTML = '<div class="vmsg">Search for an employee above to open the leave applications.</div>'; return; }
+  fillTable($("appliedBody"), apps.filter(a => ownerKey(a) === appUser), "admin");
+}
+function renderUserResults() {
+  const q = norm($("aq").value), ul = $("ures"), m = new Map();
+  apps.forEach(a => { const k = ownerKey(a); if (!m.has(k)) m.set(k, {k, name: `${a.last || ""}, ${a.first || ""}`, n: 0, p: 0}); const u = m.get(k); u.n++; if (statusOf(a) !== "Approved") u.p++; });
+  const list = [...m.values()].filter(u => !q || norm(u.name + " " + u.k).includes(q)).sort((x, y) => y.p - x.p || x.name.localeCompare(y.name));
+  ul.innerHTML = list.length ? "" : '<li class="none">No employee found</li>';
+  list.forEach(u => { const li = document.createElement("li"); li.className = u.k === appUser ? "on" : ""; li.innerHTML = `<b>${u.name}</b><small>${u.n} application${u.n === 1 ? "" : "s"}${u.p ? " \u00b7 " + u.p + " pending" : ""}</small>`; li.onclick = () => { appUser = u.k; $("aq").value = ""; ul.hidden = true; renderApplied(); }; ul.appendChild(li); });
+  ul.hidden = false;
+}
+$("aq").oninput = $("aq").onfocus = renderUserResults;
+function renderApproved() { fillTable($("approvedBody"), apps.filter(a => statusOf(a) === "Approved").sort((x, y) => sec(y.approvedAt) - sec(x.approvedAt)), "approved"); }
 
-.dlg .cfmsg{margin:0;color:#44544a;font-size:14px;line-height:1.45}
-.dlg .btn.dng{background:#b42318;border-color:#b42318;color:#fff}
-.dlg .btn.dng:hover{background:#8f1b12}
+function annualHtml() { // yearly privileges: 5 days a year each, approved leave only
+  const yr = new Date().getFullYear(), mine = apps.filter(a => statusOf(a) === "Approved" && (a.filed || "").slice(0, 4) === String(yr));
+  const used = f => mine.filter(f).reduce((t, a) => t + n(a.days), 0);
+  const items = [["Force Leave", 5, used(a => a.type === "Mandatory/Forced Leave")],
+    ["Wellness Leave", 5, used(a => /wellness/i.test(a.typeOther || "") || a.type === "Wellness Leave")],
+    ["Special Privilege Leave", 5, used(a => a.type === "Special Privilege Leave")]];
+  const row = ([t, c, u]) => `<tr><td>${t}</td><td class="num">${f3(c)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(c - u)}</b></td></tr>`;
+  const tc = items.reduce((t, x) => t + x[1], 0), tu = items.reduce((t, x) => t + x[2], 0);
+  return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Approved in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
+    <p class="hint">Counted from your approved applications with a date of filing in ${yr}. Tick Wellness Leave in the Apply for Leave form.</p></div>`;
+}
+function renderAvail() { // card balance less approved leave not yet recorded on the card by HRMDO
+  const c = all[0], body = $("availBody");
+  if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>` + annualHtml(); $("availAsOf").textContent = ""; return; }
+  const rows = (c.rows || []).filter(r => r.month);
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  const cut = sec(c.updatedAt);
+  const newer = apps.filter(a => statusOf(a) === "Approved" && sec(a.approvedAt) > cut);
+  const used = types => newer.filter(a => types.includes(a.type)).reduce((t, a) => t + n(a.days), 0);
+  const vl = n(last.vBal), sl = n(last.sBal), uv = used(["Vacation Leave", "Mandatory/Forced Leave"]), us = used(["Sick Leave"]);
+  const row = (t, b, u) => `<tr><td>${t}</td><td class="num">${f3(b)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(b - u)}</b></td></tr>`;
+  body.innerHTML = `<div class="bigtot"><h4>TOTAL VL + SL AVAILABLE</h4><div class="big">${f3(vl + sl - uv - us)}</div><small>days</small></div>
+    <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Approved, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
+    <p class="hint">Leave is deducted here once it is approved. Approved Vacation (including Mandatory/Forced) and Sick Leave stay deducted until HRMDO records them on your leave card; after that they are counted in the card balance instead. Pending applications are not deducted.</p></div>` + annualHtml();
+  $("availAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}` : "";
+}
+
+/* inclusive dates: pick several days on a calendar; the text and the count in 6.C fill themselves */
+const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const pad2 = x => String(x).padStart(2, "0");
+let calSel = new Set(), calY = 0, calM = 0;
+function formatDates(list) { // ["2026-12-21", ...] -> "December 21-23, 28-29, 2026"
+  const g = [];
+  list.forEach(iso => {
+    const [y, m, d] = iso.split("-").map(Number); let x = g[g.length - 1];
+    if (!x || x.y !== y || x.m !== m) { x = {y, m, r: []}; g.push(x); }
+    const l = x.r[x.r.length - 1]; if (l && l[1] === d - 1) l[1] = d; else x.r.push([d, d]);
+  });
+  return g.map((x, i) => `${MN[x.m - 1]} ${x.r.map(([a, b]) => a === b ? a : `${a}-${b}`).join(", ")}${!g[i + 1] || g[i + 1].y !== x.y ? ", " + x.y : ""}`).join(", ");
+}
+function drawCal() {
+  const lead = new Date(calY, calM, 1).getDay(), dim = new Date(calY, calM + 1, 0).getDate();
+  let h = `<div class="calh"><button type="button" data-a="prev">&#8249;</button><b>${MN[calM]} ${calY}</b><button type="button" data-a="next">&#8250;</button></div><div class="calg">${"SMTWTFS".split("").map(x => `<span class="dow">${x}</span>`).join("")}`;
+  for (let i = 0; i < lead; i++) h += "<span></span>";
+  for (let d = 1; d <= dim; d++) { const iso = `${calY}-${pad2(calM + 1)}-${pad2(d)}`, wk = (lead + d - 1) % 7; h += `<button type="button" class="d${calSel.has(iso) ? " sel" : ""}${wk === 0 || wk === 6 ? " we" : ""}" data-d="${iso}">${d}</button>`; }
+  $("calPop").innerHTML = h + `</div><div class="calf"><span>${calSel.size} day${calSel.size === 1 ? "" : "s"} selected</span><span><button type="button" data-a="clear">Clear</button><button type="button" class="ok" data-a="done">Done</button></span></div>`;
+}
+function applyCal() {
+  const list = [...calSel].sort(), f = appForm().elements;
+  f.dates.value = formatDates(list); f.dateList.value = list.join(","); f.days.value = list.length || "";
+  f.days.dispatchEvent(new Event("input", {bubbles: true}));
+}
+function openCal() {
+  const f = appForm().elements, list = f.dateList.value ? f.dateList.value.split(",") : [];
+  calSel = new Set(list);
+  const d = new Date((list.sort()[0] || f.filed.value || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+  calY = d.getFullYear(); calM = d.getMonth(); drawCal(); $("calPop").hidden = false;
+}
+appForm().addEventListener("click", e => {
+  if (!e.target.closest(".dp")) return;
+  e.stopPropagation();
+  const t = e.target.closest("button"), pop = $("calPop"); if (!t) return;
+  if (t.id === "calBtn") { if (pop.hidden) openCal(); else pop.hidden = true; return; }
+  if (!pop.contains(t)) return;
+  if (t.dataset.d) { calSel.has(t.dataset.d) ? calSel.delete(t.dataset.d) : calSel.add(t.dataset.d); drawCal(); applyCal(); }
+  else if (t.dataset.a === "prev") { if (--calM < 0) { calM = 11; calY--; } drawCal(); }
+  else if (t.dataset.a === "next") { if (++calM > 11) { calM = 0; calY++; } drawCal(); }
+  else if (t.dataset.a === "clear") { calSel.clear(); drawCal(); applyCal(); }
+  else if (t.dataset.a === "done") pop.hidden = true;
+});
+document.addEventListener("click", () => { const p = $("calPop"); if (p) p.hidden = true; });
+
+$("submitApp").onclick = async () => { // goes to the admins' Leave Applications
+  const d = Object.fromEntries(new FormData(appForm()));
+  if (!d.type && (d.typeOther || "").trim()) d.type = "Others";
+  const need = {office: "Office/Department", last: "Last name", first: "First name", filed: "Date of filing", position: "Position", salary: "Salary", type: "Type of leave", days: "Number of working days", dates: "Inclusive dates",
+    officerName: "7.B Authorized Officer - name", officerPos: "7.B Authorized Officer - position", officialName: "Authorized Official - name", officialPos: "Authorized Official - position"};
+  const miss = Object.keys(need).filter(k => !String(d[k] || "").trim()).map(k => need[k]);
+  if (miss.length) return alertBox("Missing details", `Please fill in:<ul>${miss.map(m => `<li>${m}</li>`).join("")}</ul>`);
+  try {
+    const ref = await appsCol.add({...d, status: "Pending", ownerEmail: user.email, ownerName: user.displayName || "", createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    openApp(apps.find(x => x.id === ref.id) || {...d, id: ref.id, status: "Pending"});
+    appFlash("Submitted to the admin \u2713");
+  } catch (e) { alertBox("Could not submit", e.message); }
+};
+
+/* download the form as a one-page PDF: the form is drawn to an image (same look as the print layout) and placed on an A4 page */
+async function downloadForm() {
+  if (!window.PDFLib) return alertBox("Download unavailable", "The PDF tool could not be loaded. Use Print and choose Save as PDF.");
+  appFlash("Preparing the PDF...");
+  const f = appForm(), W = 920, clone = f.cloneNode(true);
+  clone.removeAttribute("id"); clone.classList.add("cap");
+  const o = [...f.querySelectorAll("input,select")], c = [...clone.querySelectorAll("input,select")];
+  o.forEach((e, i) => { const x = c[i]; x.removeAttribute("disabled"); if (e.type === "checkbox") { if (e.checked) x.setAttribute("checked", ""); else x.removeAttribute("checked"); } else x.setAttribute("value", e.value); });
+  clone.querySelector("fieldset").removeAttribute("disabled");
+  clone.querySelectorAll(".calpop,.calbtn").forEach(e => e.remove());
+  const imgs = [...f.querySelectorAll("img")];
+  clone.querySelectorAll("img").forEach((im, i) => { const cv = document.createElement("canvas"); cv.width = imgs[i].naturalWidth; cv.height = imgs[i].naturalHeight; cv.getContext("2d").drawImage(imgs[i], 0, 0); im.src = cv.toDataURL("image/png"); });
+  const box = document.createElement("div"); box.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;background:#fff`; box.appendChild(clone); document.body.appendChild(box);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const H = Math.ceil(clone.getBoundingClientRect().height);
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch (e) { return []; } }).join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const xhtml = new XMLSerializer().serializeToString(clone); box.remove();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="background:#fff"><style>${css}</style>${xhtml}</div></foreignObject></svg>`;
+  try {
+    const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("could not draw the form")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    const sc = 2.5, cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+    const png = await new Promise(res => cv.toBlob(res, "image/png"));
+    const pdf = await PDFLib.PDFDocument.create(), pg = pdf.addPage([595.28, 841.89]), im = await pdf.embedPng(await png.arrayBuffer());
+    const k = Math.min((595.28 - 40) / W, (841.89 - 40) / H); // always one page
+    pg.drawImage(im, {x: (595.28 - W * k) / 2, y: 841.89 - 20 - H * k, width: W * k, height: H * k});
+    const bytes = await pdf.save(), fe = f.elements, a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+    a.download = `Application for Leave - ${fe.last.value} ${fe.first.value}.pdf`.replace(/[\\/:*?"<>|]/g, "");
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); appFlash("PDF downloaded \u2713");
+  } catch (e) { appFlash(""); alertBox("Download failed", `Use Print and choose Save as PDF instead.<br><small>${e.message}</small>`); }
+}
+
+/* ---- my leave credits (employees) ---- */
+function renderCredits() {
+  const c = all[0], box = $("credCards");
+  if (!c) { box.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>`; $("credAsOf").textContent = ""; return; }
+  const rows = (c.rows || []).filter(r => r.month);
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
+  const sum = k => rows.reduce((t, r) => t + n(r[k]), 0);
+  const card = (t, bal, earn, used, cls = "") => `<div class="cr-card ${cls}"><h4>${t}</h4><div class="big">${f3(n(bal))}</div><small>days available</small><div class="mini"><span>Earned in ${c.year || "the year"}: <b>${f3(earn)}</b></span><span>Used with pay: <b>${f3(used)}</b></span></div></div>`;
+  box.innerHTML = card("Vacation Leave", last.vBal, sum("vEarn"), sum("vAbsW")) + card("Sick Leave", last.sBal, sum("sEarn"), sum("sAbsW")) +
+    `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(n(last.vBal) + n(last.sBal))}</div><small>days available</small></div>`;
+  $("credAsOf").textContent = last.month ? `Balance as of ${last.month} ${c.year || ""} (latest entry on your leave card)` : "";
+}

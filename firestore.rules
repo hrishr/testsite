@@ -5,18 +5,23 @@ service cloud.firestore {
     function superAdmin() { return cbsua() && request.auth.token.email == 'hris.hr@cbsua.edu.ph'; }
     function admin() { return superAdmin() || (cbsua() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email))); }
 
-    // only admins can edit; employees can view only their own cards
+    // only admins can edit; employees can view only their own cards (matched by the name on their Google account)
     match /leaveCards/{id} {
-      // admins read all; employees read only cards whose name matches the name on their Google account (aliases saved with the card)
       allow read: if admin() || (cbsua() && request.auth.token.name in resource.data.aliases);
       allow write: if admin();
     }
-    // leave applications: an employee can file and read only their own; admins read all and update the status
+
+    // leave applications: an employee files and reads only their own (always Pending);
+    // only admins approve; an employee can delete his or her own application until it is approved
     match /leaveApplications/{id} {
-      allow create: if cbsua() && request.resource.data.ownerEmail == request.auth.token.email;
+      allow create: if cbsua() && request.resource.data.ownerEmail == request.auth.token.email
+                    && request.resource.data.get('status', 'Pending') == 'Pending';
       allow read: if admin() || (cbsua() && resource.data.ownerEmail == request.auth.token.email);
-      allow update, delete: if admin();
+      allow update: if admin();
+      allow delete: if admin() || (cbsua() && resource.data.ownerEmail == request.auth.token.email
+                    && resource.data.get('status', 'Pending') != 'Approved');
     }
+
     // admin list: only the super admin manages it; each user can check their own entry
     match /admins/{email} {
       allow get: if cbsua() && request.auth.token.email == email;

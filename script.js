@@ -31,6 +31,9 @@ auth.onAuthStateChanged(async u => {
     $("err").textContent = "Use your CBSUA Institutional Email assigned to you.";
     return auth.signOut();
   }
+  if (unsubCards) { unsubCards(); unsubCards = null; }
+  if (unsubApps) { unsubApps(); unsubApps = null; }
+  apps = []; appUser = null; all = []; curId = null;
   user = u; isAdmin = isSuper = false;
   if (u) {
     const em = u.email.toLowerCase();
@@ -42,19 +45,19 @@ auth.onAuthStateChanged(async u => {
   if (u) { const av = $("avatar"); av.style.backgroundImage = u.photoURL ? `url("${u.photoURL}")` : ""; av.textContent = u.photoURL ? "" : (u.displayName || u.email)[0].toUpperCase(); }
   if (u) { $("role").textContent = isAdmin ? (isSuper ? "SUPER ADMIN" : "ADMIN") : ""; applyRole(); appInit = false; curApp = null; showView("cards");
     if (!isAdmin) $("name").value = u.displayName || u.email;   // show the signed-in name right away
-    await loadList();
+    startApps();
+    if (isAdmin) await loadList(); else await watchCards();
     if (!isAdmin && all.length) { curId = all[0].id; fill(all[0]); render(); }
-    else { newCard(); if (!isAdmin) $("name").value = u.displayName || u.email; } }
+    else { clearCard(); if (!isAdmin) $("name").value = u.displayName || u.email; } }
 });
 function applyRole() {
   document.body.classList.toggle("viewer", !isAdmin);
-  $("main").classList.toggle("wide", !isAdmin || $("cardView").hidden);
   document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
-  $("new").hidden = !isAdmin;
+  $("navnew").hidden = !isAdmin;
   $("navadm").hidden = !isSuper;
   const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
   lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapplied", isAdmin ? "Leave Applications" : "Leave Applied");
-  $("newApp").hidden = isAdmin; $("navcred").hidden = $("navavail").hidden = $("navapply").hidden = isAdmin;
+  $("newApp").hidden = isAdmin; $("navcred").hidden = $("navavail").hidden = $("navapply").hidden = $("navapproved").hidden = isAdmin;
   if (!isSuper && !$("adminView").hidden) showView("cards");
   document.querySelectorAll(".np button").forEach(b => b.hidden = !isAdmin);
 }
@@ -67,10 +70,13 @@ const earnedFor = (r, mi) => { // Table II: days x 1.25 / 30; a whole month = 1.
   let a = +m[1]; const b = +m[2], y = n($("yr").value) || new Date().getFullYear();
   const [sy, sm, sd] = ($("first").value || "").split("-").map(Number);
   if (sy === y && sm - 1 === mi) a = Math.max(a, sd);          // started mid-month: days before are not counted
+  return earnedCalc(a, b, mi, y);
+};
+function earnedCalc(a, b, mi, y) {
   if (mi >= 0 && a === 1 && b >= days(mi, y)) return "1.250";
   const d = Math.min(b, 30) - a + 1; // day 31 earns nothing
   return f3(Math.max(d, 0) * 1.25 / 30);
-};
+}
 const setEarned = (tr, r) => { const e = earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value)); if (e) ["vEarn", "sEarn"].forEach(k => tr.querySelector(`[data-k="${k}"]`).value = e); };
 const rangeFor = m => { // the first month of a new employee starts on the 1st day of service
   const y = n($("yr").value) || new Date().getFullYear(), [sy, sm, sd] = ($("first").value || "").split("-").map(Number);
@@ -96,7 +102,8 @@ function addRow(d = {}) {
   tr.querySelector(".x").onclick = () => { tr.remove(); calc(); scheduleSave(); };
   tr.querySelectorAll(".plus").forEach(b => b.onclick = () => { // add the earned credit (partial in the 1st month of service)
     const inp = b.parentElement.querySelector("input"), r = tr.querySelector('[data-k="range"]').value;
-    inp.value = (r && earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value))) || "1.250";
+    const v = (r && earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value))) || "1.250";
+    tr.querySelectorAll('[data-k="vEarn"],[data-k="sEarn"]').forEach(e => { if (e === inp || e.value === "") e.value = v; }); // VL and SL together
     calc(); scheduleSave();
   });
   tr.querySelector('[data-k="month"]').onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); };
@@ -197,8 +204,50 @@ function fill(c) {
   $("name").value = c.name || ""; $("div").value = c.division || ""; $("first").value = c.firstDay || ""; $("yr").value = c.year || "";
   $("rows").innerHTML = ""; (c.rows || []).forEach(addRow); calc(); applyRole();
 }
-function newCard() { curId = null; fill({}); if (isAdmin) { addRow(); applyRole(); } render(); }
-$("new").onclick = async () => { await flushSave(); newCard(); };
+function clearCard() { curId = null; fill({}); syncCardPanel(); }
+function syncCardPanel() { // admins see a card only after searching for one
+  const none = isAdmin && !curId;
+  $("cardPanel").hidden = none; $("cardEmpty").hidden = !none;
+  const c = all.find(x => x.id === curId);
+  $("curname").textContent = isAdmin && c ? `${c.name}${c.year ? " \u00b7 " + c.year : ""}` : "";
+}
+async function openCard(c) {
+  await flushSave(); curId = c.id; fill(c); setStatus("");
+  $("q").value = ""; $("cards").hidden = true; render();
+}
+function renderResults() { // search list in the top bar
+  const q = norm($("q").value), ul = $("cards");
+  const list = all.filter(c => !q || norm(`${c.name} ${c.division || ""} ${c.year || ""}`).includes(q)).slice(0, 60);
+  ul.innerHTML = list.length ? "" : '<li class="none">No employee found</li>';
+  list.forEach(c => { const li = document.createElement("li"); li.className = c.id === curId ? "on" : ""; li.innerHTML = `<b>${c.name}</b><small>${c.division || ""}${c.year ? " \u00b7 " + c.year : ""}</small>`; li.onclick = () => openCard(c); ul.appendChild(li); });
+  ul.hidden = false;
+}
+$("q").oninput = $("q").onfocus = renderResults;
+document.addEventListener("click", e => {
+  if (!e.target.closest("#cardTop .srch")) $("cards").hidden = true;
+  if (!e.target.closest("#appTop .srch")) $("ures").hidden = true;
+});
+/* new leave card (dialog in the sidebar) */
+const alertBox = (title, html) => { $("alertTitle").textContent = title; $("alertMsg").innerHTML = html; $("alertDlg").showModal(); };
+$("alertOk").onclick = () => $("alertDlg").close();
+$("navnew").onclick = () => { ["ncName", "ncDiv", "ncFirst"].forEach(i => $(i).value = ""); $("ncErr").textContent = ""; $("newDlg").showModal(); $("ncName").focus(); };
+$("ncCancel").onclick = () => $("newDlg").close();
+$("ncOk").onclick = async () => {
+  const name = $("ncName").value.trim(), aliases = aliasesOf(name);
+  if (!aliases.length) return $("ncErr").textContent = "Write the name as SURNAME, Given name M.";
+  const y = new Date().getFullYear(), first = $("ncFirst").value, [sy, sm, sd] = first.split("-").map(Number);
+  let rows = [];
+  if (sy === y) { const i = sm - 1, e = earnedCalc(sd, days(i, y), i, y); // first month of a new employee
+    rows = [{month: MONTHS[i], range: `${sd}-${days(i, y)}`, partCode: "", part: "", vEarn: e, vAbsW: "", vBal: e, vAbsWo: "", sEarn: e, sAbsW: "", sBal: e, sAbsWo: "", action: ""}]; }
+  const card = {name, division: $("ncDiv").value.trim(), firstDay: first, year: String(y), aliases, rows, createdBy: user.email, updatedBy: user.email};
+  const add = autoMonths(card); if (add) Object.assign(card, add);
+  try {
+    const ref = await col.add({...card, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+    const item = {...card, id: ref.id, updatedAt: {seconds: Math.floor(Date.now() / 1000)}};
+    all.push(item); all.sort((x, z) => (x.name || "").localeCompare(z.name || ""));
+    $("newDlg").close(); showView("cards"); await openCard(item);
+  } catch (e) { $("ncErr").textContent = e.message; }
+};
 let saveTimer = null, saving = false, dirty = false;
 const setStatus = t => { $("msg").textContent = t; };
 function scheduleSave() { if (!isAdmin) return; clearTimeout(saveTimer); setStatus("Unsaved changes..."); saveTimer = setTimeout(autoSave, 1200); }
@@ -221,13 +270,33 @@ async function autoSave() { // every change is saved by itself
   } catch (e) { setStatus("Error: " + e.message); }
   saving = false; if (dirty) { dirty = false; scheduleSave(); }
 }
-$("cardView").addEventListener("input", scheduleSave); $("cardView").addEventListener("change", scheduleSave);
+const edited = e => { if (e.target.closest("#cardPanel")) scheduleSave(); };
+$("cardView").addEventListener("input", edited); $("cardView").addEventListener("change", edited);
 window.addEventListener("pagehide", () => { if (saveTimer) autoSave(); });
 window.addEventListener("beforeprint", () => { // Ctrl+P on the card prints it landscape
   if ($("app").hidden || $("cardView").hidden) return;
   const st = document.createElement("style"); st.id = "pgland"; st.textContent = "@page{size:landscape;margin:10mm}"; document.head.appendChild(st);
 });
 window.addEventListener("afterprint", () => { const st = $("pgland"); if (st) st.remove(); });
+let unsubCards = null;
+function watchCards() { // employees: their card(s) update live when HRMDO changes them
+  if (unsubCards) unsubCards();
+  return new Promise(resolve => {
+    let first = true; const done = () => { if (first) { first = false; resolve(); } };
+    unsubCards = col.where("aliases", "array-contains", myKey()).onSnapshot(s => {
+      all = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => n(b.year) - n(a.year)); loadErr = "";
+      if (first) done(); else refreshViews();
+    }, e => { all = []; loadErr = e.message; render(); done(); });
+  });
+}
+function refreshViews() { // keep the year that is open, redraw whichever page is showing
+  const cur = all.find(c => c.id === curId) || all[0];
+  if (cur) { curId = cur.id; fill(cur); } else { curId = null; fill({}); $("name").value = user.displayName || user.email; }
+  render();
+  if (!$("creditsView").hidden) renderCredits();
+  if (!$("availView").hidden) renderAvail();
+  if (!$("applyView").hidden) updateCredits();
+}
 let loadErr = "";
 function autoMonths(c) { // adds rows for months that have begun since the last row (earned 1.250, Particulars empty)
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
@@ -263,6 +332,7 @@ async function loadList() {
   render();
 }
 function render() {
+  syncCardPanel();
   if (!isAdmin) { // employees: only year buttons above their own card
     $("years").hidden = false;
     $("years").innerHTML = all.length ? "" : `<span class="vmsg">${loadErr ? "Cannot load your leave card: " + loadErr : "No leave card found for the name on your account (" + (user.displayName || user.email) + "). Please inform HRMDO."}</span>`;
@@ -275,32 +345,23 @@ function render() {
     return;
   }
   $("years").hidden = true;
-  const q = $("q").value.toLowerCase();
-  $("cards").innerHTML = "";
-  all.filter(c => (c.name + c.division).toLowerCase().includes(q)).forEach(c => {
-    const li = document.createElement("li");
-    li.className = c.id === curId ? "on" : "";
-    li.innerHTML = `${c.name}<small>${c.division || ""}${c.year ? " · " + c.year : ""}</small>`;
-    li.onclick = async () => { await flushSave(); curId = c.id; fill(c); setStatus(""); render(); };
-    $("cards").appendChild(li);
-  });
+  if (!$("cards").hidden) renderResults();
 }
-$("q").oninput = render;
 
 /* ---- admin management (super admin only) ---- */
 let appInit = false;
-function showView(v) { // sidebar views: cards / apply / admins
+function showView(v) { // sidebar views: cards / credits / avail / apply / applied / approved / admins
   if (!$("cardView").hidden && v !== "cards") flushSave();
   if (v === "admins" && !isSuper) v = "cards";
-  $("cardView").hidden = $("cardsPane").hidden = v !== "cards";
-  $("adminView").hidden = v !== "admins"; $("applyView").hidden = v !== "apply"; $("creditsView").hidden = v !== "credits"; $("availView").hidden = v !== "avail"; $("appliedView").hidden = v !== "applied";
-  $("main").classList.toggle("wide", v !== "cards" || !isAdmin);
-  [["navcards", "cards"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
+  const views = {cards: "cardView", admins: "adminView", apply: "applyView", credits: "creditsView", avail: "availView", applied: "appliedView", approved: "approvedView"};
+  Object.entries(views).forEach(([k, id]) => $(id).hidden = k !== v);
+  [["navcards", "cards"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navapproved", "approved"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
   if (v === "admins") loadAdmins();
   if (v === "credits") renderCredits();
-  if (v === "avail") { renderAvail(); loadApps().then(renderAvail); }
-  if (v === "applied") loadApps();
-  if (v === "apply") { if (!appInit) { appInit = true; newApp(); } loadApps().then(updateCredits); }
+  if (v === "avail") renderAvail();
+  if (v === "applied") renderApplied();
+  if (v === "approved") renderApproved();
+  if (v === "apply") { if (!appInit) { appInit = true; newApp(); } updateCredits(); }
 }
 $("navcards").onclick = () => showView("cards");
 $("navadm").onclick = () => showView("admins");
@@ -308,6 +369,7 @@ $("navapply").onclick = () => showView("apply");
 $("navcred").onclick = () => showView("credits");
 $("navavail").onclick = () => showView("avail");
 $("navapplied").onclick = () => showView("applied");
+$("navapproved").onclick = () => showView("approved");
 async function loadAdmins() {
   const s = await admins.get();
   $("alist").innerHTML = `<li><span>${SUPER_ADMIN} <small>(super admin)</small></span></li>`;
@@ -366,8 +428,8 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
       <div class="it">Other purpose:</div>${cb("other", "Monetization of Leave Credits", "Monetization of Leave Credits")}${cb("other", "Terminal Leave", "Terminal Leave")}</div>
   </div>
   <div class="two">
-    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln">${tx("dates", "e.g. December 21-23, 28-29, 2026")}</div></div>
-    <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature of Applicant)</div></div></div>
+    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln dp">${tx("dates", "e.g. December 21-23, 28-29, 2026")}<button type="button" class="calbtn" id="calBtn" title="Pick the dates">&#128197;</button><input type="text" name="dateList" hidden><div class="calpop" id="calPop" hidden></div></div></div>
+    <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature over printed name)</div></div></div>
   </div>
   <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
   <div class="two">
@@ -416,7 +478,7 @@ function balances() { // latest card balance less leave applied since HRMDO last
   const rows = (c.rows || []).filter(r => r.month);
   const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
   const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
-  const newer = apps.filter(a => ((a.createdAt && a.createdAt.seconds) || 0) > cut && a.id !== curApp);
+  const newer = apps.filter(a => statusOf(a) === "Approved" && sec(a.approvedAt) > cut && a.id !== curApp); // deducted once approved
   const used = t => newer.filter(a => t.includes(a.type)).reduce((s, a) => s + n(a.days), 0);
   return {vl: n(last.vBal) - used(VLT), sl: n(last.sBal) - used(["Sick Leave"])};
 }
@@ -432,77 +494,204 @@ function updateCredits() { // 7.A fills itself: Total Earned (available credits)
 }
 appForm().addEventListener("input", updateCredits);
 function newApp() {
-  curApp = null; $("appFs").disabled = isAdmin; $("submitApp").hidden = isAdmin; $("printApp").hidden = true;
+  curApp = null; $("appFs").disabled = isAdmin; $("submitApp").hidden = isAdmin; $("printApp").hidden = $("dlApp").hidden = true; $("appStatus").innerHTML = "";
   fillForm(isAdmin ? {} : {...guessName(), filed: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)});
   updateCredits();
 }
-function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; $("printApp").hidden = false; }
+function showStatus(a) { const ok = statusOf(a) === "Approved"; $("appStatus").innerHTML = `<span class="st ${ok ? "ok" : "pend"}">${ok ? "Approved" : "Pending approval"}</span>`; }
+function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; $("printApp").hidden = $("dlApp").hidden = false; showStatus(a); }
 $("newApp").onclick = newApp;
 $("printApp").onclick = () => printAs("portrait");
+$("dlApp").onclick = () => downloadForm();
 const typeOf = a => a.type === "Others" ? (a.typeOther || "Others") : a.type;
-const dateOf = a => a.createdAt && a.createdAt.seconds ? new Date(a.createdAt.seconds * 1000).toLocaleDateString("en-PH", {year: "numeric", month: "short", day: "numeric"}) : (a.filed || "");
-function showApp(a, print) { showView("apply"); openApp(a); if (print) setTimeout(() => printAs("portrait"), 250); }
-function renderApplied() { // saved copies of leave applications (employees: own; admins: everyone)
-  $("appliedTitle").textContent = isAdmin ? "LEAVE APPLICATIONS" : "LEAVE APPLIED";
-  $("appliedHint").textContent = isAdmin ? "Applications saved by employees. Open one to view or print it." : "Your saved copies of the leave you applied for. Open one to view it, or print it again.";
-  const total = apps.reduce((t, a) => t + n(a.days), 0);
-  if (!apps.length) { $("appliedBody").innerHTML = `<div class="vmsg">No leave application saved yet.</div>`; return; }
-  $("appliedBody").innerHTML = `<div class="panel scroll"><table class="lst"><thead><tr><th>Date filed</th>${isAdmin ? "<th>Employee</th>" : ""}<th>Type of leave</th><th>Inclusive dates</th><th class="num">Days</th><th></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="${isAdmin ? 4 : 3}">Total days applied</td><td class="num">${total}</td><td></td></tr></tfoot></table></div>`;
-  const tb = $("appliedBody").querySelector("tbody");
-  apps.forEach(a => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${dateOf(a)}</td>${isAdmin ? `<td>${a.last}, ${a.first}</td>` : ""}<td>${typeOf(a)}</td><td>${a.dates || ""}</td><td class="num">${a.days || ""}</td><td><button class="btn ghost v">View</button><button class="btn p">Print</button></td>`;
-    tr.querySelector(".v").onclick = () => showApp(a, false); tr.querySelector(".p").onclick = () => showApp(a, true);
+const statusOf = a => a.status === "Approved" ? "Approved" : "Pending";
+const sec = t => (t && t.seconds) || 0;
+const fmtSec = t => t && t.seconds ? new Date(t.seconds * 1000).toLocaleDateString("en-PH", {year: "numeric", month: "short", day: "numeric"}) : "";
+const dateOf = a => fmtSec(a.createdAt) || (a.filed || "");
+function showApp(a, act) { showView("apply"); openApp(a); if (act === "print") setTimeout(() => printAs("portrait"), 250); if (act === "pdf") setTimeout(downloadForm, 250); }
+
+/* applications are live: employees receive their own, admins everyone's */
+let unsubApps = null, appUser = null;
+function startApps() {
+  const q = isAdmin ? appsCol.orderBy("createdAt", "desc") : appsCol.where("ownerEmail", "==", user.email);
+  unsubApps = q.onSnapshot(s => {
+    apps = s.docs.map(d => ({id: d.id, ...d.data()}));
+    if (!isAdmin) apps.sort((x, y) => sec(y.createdAt) - sec(x.createdAt));
+    appsChanged();
+  }, e => { apps = []; appFlash("Cannot load applications: " + e.message); appsChanged(); });
+}
+function appsChanged() {
+  renderApplied(); renderApproved();
+  if (!$("availView").hidden) renderAvail();
+  if (!$("applyView").hidden) { updateCredits(); const a = apps.find(x => x.id === curApp); if (a) showStatus(a); }
+}
+async function deleteApp(a) { // an approved application cannot be deleted
+  if (statusOf(a) === "Approved") return;
+  if (!confirm("Delete this leave application?")) return;
+  try { await appsCol.doc(a.id).delete(); if (curApp === a.id) newApp(); } catch (e) { alertBox("Cannot delete", e.message); }
+}
+async function approveApp(a, yes) {
+  const FV = firebase.firestore.FieldValue;
+  try { await appsCol.doc(a.id).update(yes ? {status: "Approved", approvedAt: FV.serverTimestamp(), approvedBy: user.email} : {status: "Pending", approvedAt: FV.delete(), approvedBy: FV.delete()}); }
+  catch (e) { alertBox("Error", e.message); }
+}
+function fillTable(box, list, mode) { // mode: mine | approved | admin
+  const apv = mode === "approved", adm = mode === "admin";
+  if (!list.length) { box.innerHTML = `<div class="vmsg">${apv ? "No approved leave yet." : "No leave application yet."}</div>`; return; }
+  const total = list.reduce((t, a) => t + n(a.days), 0);
+  box.innerHTML = `<div class="panel scroll"><table class="lst"><thead><tr><th>${apv ? "Date approved" : "Date filed"}</th><th>Type of leave</th><th>Inclusive dates</th><th class="num">Days</th>${apv ? "" : "<th>Status</th>"}<th></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="3">Total days</td><td class="num">${total}</td><td colspan="${apv ? 1 : 2}"></td></tr></tfoot></table></div>`;
+  const tb = box.querySelector("tbody");
+  list.forEach(a => {
+    const ok = statusOf(a) === "Approved", tr = document.createElement("tr");
+    tr.innerHTML = `<td>${apv ? fmtSec(a.approvedAt) : dateOf(a)}</td><td>${typeOf(a)}</td><td>${a.dates || ""}</td><td class="num">${a.days || ""}</td>${apv ? "" : `<td><span class="st ${ok ? "ok" : "pend"}">${ok ? "Approved" : "Pending"}</span></td>`}<td class="acts"></td>`;
+    const btn = (txt, cls, fn, dis, tip) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.disabled = !!dis; if (tip) b.title = tip; b.onclick = fn; tr.querySelector(".acts").appendChild(b); };
+    btn("View", "ghost", () => showApp(a));
+    if (apv) { btn("Print", "ghost", () => showApp(a, "print")); btn("Download", "", () => showApp(a, "pdf")); }
+    else if (adm) btn(ok ? "Revoke" : "Approve", ok ? "danger" : "", () => approveApp(a, !ok));
+    else btn("Delete", "danger", () => deleteApp(a), ok, ok ? "Approved leave cannot be deleted" : "Delete this application");
     tb.appendChild(tr);
   });
 }
-function annualHtml() { // yearly privileges: 5 days a year each
-  const yr = new Date().getFullYear(), mine = apps.filter(a => (a.filed || "").slice(0, 4) === String(yr));
+const ownerKey = a => a.ownerEmail || a.ownerName;
+function renderApplied() { // employees: own applications; admins: search an employee, then see his or her applications
+  $("appliedTitle").textContent = isAdmin ? "LEAVE APPLICATIONS" : "LEAVE APPLIED";
+  $("appliedHint").textContent = isAdmin ? "Search an employee to open the leave applications submitted to you. Approve or revoke them here." : "Leave you applied for. A pending application can be deleted; an approved one cannot.";
+  $("appTop").hidden = !isAdmin;
+  if (!isAdmin) return fillTable($("appliedBody"), apps, "mine");
+  const a0 = apps.find(a => ownerKey(a) === appUser);
+  $("appCur").textContent = a0 ? `${a0.last}, ${a0.first}` : "";
+  if (!appUser) { $("appliedBody").innerHTML = '<div class="vmsg">Search for an employee above to open the leave applications.</div>'; return; }
+  fillTable($("appliedBody"), apps.filter(a => ownerKey(a) === appUser), "admin");
+}
+function renderUserResults() {
+  const q = norm($("aq").value), ul = $("ures"), m = new Map();
+  apps.forEach(a => { const k = ownerKey(a); if (!m.has(k)) m.set(k, {k, name: `${a.last || ""}, ${a.first || ""}`, n: 0, p: 0}); const u = m.get(k); u.n++; if (statusOf(a) !== "Approved") u.p++; });
+  const list = [...m.values()].filter(u => !q || norm(u.name + " " + u.k).includes(q)).sort((x, y) => y.p - x.p || x.name.localeCompare(y.name));
+  ul.innerHTML = list.length ? "" : '<li class="none">No employee found</li>';
+  list.forEach(u => { const li = document.createElement("li"); li.className = u.k === appUser ? "on" : ""; li.innerHTML = `<b>${u.name}</b><small>${u.n} application${u.n === 1 ? "" : "s"}${u.p ? " \u00b7 " + u.p + " pending" : ""}</small>`; li.onclick = () => { appUser = u.k; $("aq").value = ""; ul.hidden = true; renderApplied(); }; ul.appendChild(li); });
+  ul.hidden = false;
+}
+$("aq").oninput = $("aq").onfocus = renderUserResults;
+function renderApproved() { fillTable($("approvedBody"), apps.filter(a => statusOf(a) === "Approved").sort((x, y) => sec(y.approvedAt) - sec(x.approvedAt)), "approved"); }
+
+function annualHtml() { // yearly privileges: 5 days a year each, approved leave only
+  const yr = new Date().getFullYear(), mine = apps.filter(a => statusOf(a) === "Approved" && (a.filed || "").slice(0, 4) === String(yr));
   const used = f => mine.filter(f).reduce((t, a) => t + n(a.days), 0);
   const items = [["Force Leave", 5, used(a => a.type === "Mandatory/Forced Leave")],
     ["Wellness Leave", 5, used(a => /wellness/i.test(a.typeOther || "") || a.type === "Wellness Leave")],
     ["Special Privilege Leave", 5, used(a => a.type === "Special Privilege Leave")]];
   const row = ([t, c, u]) => `<tr><td>${t}</td><td class="num">${f3(c)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(c - u)}</b></td></tr>`;
   const tc = items.reduce((t, x) => t + x[1], 0), tu = items.reduce((t, x) => t + x[2], 0);
-  return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Applied in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
-    <p class="hint">Counted from the applications you saved with a date of filing in ${yr}. File Wellness Leave under "Others" in the Apply for Leave form and write "Wellness Leave".</p></div>`;
+  return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Approved in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
+    <p class="hint">Counted from your approved applications with a date of filing in ${yr}. File Wellness Leave under "Others" in the Apply for Leave form and write "Wellness Leave".</p></div>`;
 }
-function renderAvail() { // card balance less leave applied since the card was last updated by HRMDO
+function renderAvail() { // card balance less approved leave not yet recorded on the card by HRMDO
   const c = all[0], body = $("availBody");
   if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>` + annualHtml(); $("availAsOf").textContent = ""; return; }
   const rows = (c.rows || []).filter(r => r.month);
   const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
-  const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
-  const newer = apps.filter(a => ((a.createdAt && a.createdAt.seconds) || 0) > cut);
+  const cut = sec(c.updatedAt);
+  const newer = apps.filter(a => statusOf(a) === "Approved" && sec(a.approvedAt) > cut);
   const used = types => newer.filter(a => types.includes(a.type)).reduce((t, a) => t + n(a.days), 0);
   const vl = n(last.vBal), sl = n(last.sBal), uv = used(["Vacation Leave", "Mandatory/Forced Leave"]), us = used(["Sick Leave"]);
   const row = (t, b, u) => `<tr><td>${t}</td><td class="num">${f3(b)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(b - u)}</b></td></tr>`;
   body.innerHTML = `<div class="bigtot"><h4>TOTAL VL + SL AVAILABLE</h4><div class="big">${f3(vl + sl - uv - us)}</div><small>days</small></div>
-    <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Applied, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
-    <p class="hint">Vacation (including Mandatory/Forced) and Sick Leave applications saved after HRMDO last updated your leave card are deducted here. Once HRMDO records them on your card, they are counted in the card balance instead.</p></div>` + annualHtml();
+    <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Approved, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
+    <p class="hint">Leave is deducted here once it is approved. Approved Vacation (including Mandatory/Forced) and Sick Leave stay deducted until HRMDO records them on your leave card; after that they are counted in the card balance instead. Pending applications are not deducted.</p></div>` + annualHtml();
   $("availAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}` : "";
 }
-async function loadApps() {
-  try {
-    const s = isAdmin ? await appsCol.orderBy("createdAt", "desc").get() : await appsCol.where("ownerEmail", "==", user.email).get();
-    apps = s.docs.map(d => ({id: d.id, ...d.data()}));
-    if (!isAdmin) apps.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
-  } catch (e) { apps = []; appFlash("Cannot load applications: " + e.message); }
-  renderApplied();
+
+/* inclusive dates: pick several days on a calendar; the text and the count in 6.C fill themselves */
+const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const pad2 = x => String(x).padStart(2, "0");
+let calSel = new Set(), calY = 0, calM = 0;
+function formatDates(list) { // ["2026-12-21", ...] -> "December 21-23, 28-29, 2026"
+  const g = [];
+  list.forEach(iso => {
+    const [y, m, d] = iso.split("-").map(Number); let x = g[g.length - 1];
+    if (!x || x.y !== y || x.m !== m) { x = {y, m, r: []}; g.push(x); }
+    const l = x.r[x.r.length - 1]; if (l && l[1] === d - 1) l[1] = d; else x.r.push([d, d]);
+  });
+  return g.map((x, i) => `${MN[x.m - 1]} ${x.r.map(([a, b]) => a === b ? a : `${a}-${b}`).join(", ")}${!g[i + 1] || g[i + 1].y !== x.y ? ", " + x.y : ""}`).join(", ");
 }
-$("submitApp").onclick = async () => {
+function drawCal() {
+  const lead = new Date(calY, calM, 1).getDay(), dim = new Date(calY, calM + 1, 0).getDate();
+  let h = `<div class="calh"><button type="button" data-a="prev">&#8249;</button><b>${MN[calM]} ${calY}</b><button type="button" data-a="next">&#8250;</button></div><div class="calg">${"SMTWTFS".split("").map(x => `<span class="dow">${x}</span>`).join("")}`;
+  for (let i = 0; i < lead; i++) h += "<span></span>";
+  for (let d = 1; d <= dim; d++) { const iso = `${calY}-${pad2(calM + 1)}-${pad2(d)}`, wk = (lead + d - 1) % 7; h += `<button type="button" class="d${calSel.has(iso) ? " sel" : ""}${wk === 0 || wk === 6 ? " we" : ""}" data-d="${iso}">${d}</button>`; }
+  $("calPop").innerHTML = h + `</div><div class="calf"><span>${calSel.size} day${calSel.size === 1 ? "" : "s"} selected</span><span><button type="button" data-a="clear">Clear</button><button type="button" class="ok" data-a="done">Done</button></span></div>`;
+}
+function applyCal() {
+  const list = [...calSel].sort(), f = appForm().elements;
+  f.dates.value = formatDates(list); f.dateList.value = list.join(","); f.days.value = list.length || "";
+  f.days.dispatchEvent(new Event("input", {bubbles: true}));
+}
+function openCal() {
+  const f = appForm().elements, list = f.dateList.value ? f.dateList.value.split(",") : [];
+  calSel = new Set(list);
+  const d = new Date((list.sort()[0] || f.filed.value || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+  calY = d.getFullYear(); calM = d.getMonth(); drawCal(); $("calPop").hidden = false;
+}
+appForm().addEventListener("click", e => {
+  if (!e.target.closest(".dp")) return;
+  e.stopPropagation();
+  const t = e.target.closest("button"), pop = $("calPop"); if (!t) return;
+  if (t.id === "calBtn") { if (pop.hidden) openCal(); else pop.hidden = true; return; }
+  if (!pop.contains(t)) return;
+  if (t.dataset.d) { calSel.has(t.dataset.d) ? calSel.delete(t.dataset.d) : calSel.add(t.dataset.d); drawCal(); applyCal(); }
+  else if (t.dataset.a === "prev") { if (--calM < 0) { calM = 11; calY--; } drawCal(); }
+  else if (t.dataset.a === "next") { if (++calM > 11) { calM = 0; calY++; } drawCal(); }
+  else if (t.dataset.a === "clear") { calSel.clear(); drawCal(); applyCal(); }
+  else if (t.dataset.a === "done") pop.hidden = true;
+});
+document.addEventListener("click", () => { const p = $("calPop"); if (p) p.hidden = true; });
+
+$("submitApp").onclick = async () => { // goes to the admins' Leave Applications
   const d = Object.fromEntries(new FormData(appForm()));
   if (!d.type && (d.typeOther || "").trim()) d.type = "Others";
-  const need = {office: "Office/Department", last: "Last name", first: "First name", filed: "Date of filing", position: "Position", salary: "Salary", type: "Type of leave", days: "Number of working days", dates: "Inclusive dates"};
+  const need = {office: "Office/Department", last: "Last name", first: "First name", filed: "Date of filing", position: "Position", salary: "Salary", type: "Type of leave", days: "Number of working days", dates: "Inclusive dates",
+    officerName: "7.B Authorized Officer - name", officerPos: "7.B Authorized Officer - position", officialName: "Authorized Official - name", officialPos: "Authorized Official - position"};
   const miss = Object.keys(need).filter(k => !String(d[k] || "").trim()).map(k => need[k]);
-  if (miss.length) return appFlash("Please complete: " + miss.join(", "));
+  if (miss.length) return alertBox("Missing details", `Please fill in:<ul>${miss.map(m => `<li>${m}</li>`).join("")}</ul>`);
   try {
-    const ref = await appsCol.add({...d, ownerEmail: user.email, ownerName: user.displayName || "", createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-    await loadApps(); const a = apps.find(x => x.id === ref.id); if (a) openApp(a);
-    appFlash("Saved. A copy is under Leave Applied.");
-    setTimeout(() => printAs("portrait"), 300);
-  } catch (e) { appFlash("Error: " + e.message); }
+    const ref = await appsCol.add({...d, status: "Pending", ownerEmail: user.email, ownerName: user.displayName || "", createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    openApp(apps.find(x => x.id === ref.id) || {...d, id: ref.id, status: "Pending"});
+    appFlash("Submitted to the admin \u2713");
+  } catch (e) { alertBox("Could not submit", e.message); }
 };
+
+/* download the form as a one-page PDF: the form is drawn to an image (same look as the print layout) and placed on an A4 page */
+async function downloadForm() {
+  if (!window.PDFLib) return alertBox("Download unavailable", "The PDF tool could not be loaded. Use Print and choose Save as PDF.");
+  appFlash("Preparing the PDF...");
+  const f = appForm(), W = 920, clone = f.cloneNode(true);
+  clone.removeAttribute("id"); clone.classList.add("cap");
+  const o = [...f.querySelectorAll("input,select")], c = [...clone.querySelectorAll("input,select")];
+  o.forEach((e, i) => { const x = c[i]; x.removeAttribute("disabled"); if (e.type === "checkbox") { if (e.checked) x.setAttribute("checked", ""); else x.removeAttribute("checked"); } else x.setAttribute("value", e.value); });
+  clone.querySelector("fieldset").removeAttribute("disabled");
+  clone.querySelectorAll(".calpop,.calbtn").forEach(e => e.remove());
+  const imgs = [...f.querySelectorAll("img")];
+  clone.querySelectorAll("img").forEach((im, i) => { const cv = document.createElement("canvas"); cv.width = imgs[i].naturalWidth; cv.height = imgs[i].naturalHeight; cv.getContext("2d").drawImage(imgs[i], 0, 0); im.src = cv.toDataURL("image/png"); });
+  const box = document.createElement("div"); box.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;background:#fff`; box.appendChild(clone); document.body.appendChild(box);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const H = Math.ceil(clone.getBoundingClientRect().height);
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch (e) { return []; } }).join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const xhtml = new XMLSerializer().serializeToString(clone); box.remove();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="background:#fff"><style>${css}</style>${xhtml}</div></foreignObject></svg>`;
+  try {
+    const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("could not draw the form")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    const sc = 2.5, cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+    const png = await new Promise(res => cv.toBlob(res, "image/png"));
+    const pdf = await PDFLib.PDFDocument.create(), pg = pdf.addPage([595.28, 841.89]), im = await pdf.embedPng(await png.arrayBuffer());
+    const k = Math.min((595.28 - 40) / W, (841.89 - 40) / H); // always one page
+    pg.drawImage(im, {x: (595.28 - W * k) / 2, y: 841.89 - 20 - H * k, width: W * k, height: H * k});
+    const bytes = await pdf.save(), fe = f.elements, a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+    a.download = `Application for Leave - ${fe.last.value} ${fe.first.value}.pdf`.replace(/[\\/:*?"<>|]/g, "");
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); appFlash("PDF downloaded \u2713");
+  } catch (e) { appFlash(""); alertBox("Download failed", `Use Print and choose Save as PDF instead.<br><small>${e.message}</small>`); }
+}
 
 /* ---- my leave credits (employees) ---- */
 function renderCredits() {

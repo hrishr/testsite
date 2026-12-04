@@ -228,6 +228,15 @@ document.addEventListener("click", e => {
   if (!e.target.closest("#appTop .srch")) $("ures").hidden = true;
 });
 /* new leave card (dialog in the sidebar) */
+function confirmBox(title, msg, okText = "OK", danger = false) { // themed replacement for confirm()
+  return new Promise(res => {
+    const d = $("confirmDlg"); $("cfTitle").textContent = title; $("cfMsg").textContent = msg;
+    $("cfOk").textContent = okText; $("cfOk").className = "btn" + (danger ? " dng" : "");
+    const done = v => { d.oncancel = null; if (d.open) d.close(); res(v); };
+    $("cfOk").onclick = () => done(true); $("cfCancel").onclick = () => done(false); d.oncancel = () => done(false);
+    d.showModal();
+  });
+}
 const alertBox = (title, html) => { $("alertTitle").textContent = title; $("alertMsg").innerHTML = html; $("alertDlg").showModal(); };
 $("alertOk").onclick = () => $("alertDlg").close();
 $("navnew").onclick = () => { ["ncName", "ncDiv", "ncFirst"].forEach(i => $(i).value = ""); $("ncErr").textContent = ""; $("newDlg").showModal(); $("ncName").focus(); };
@@ -376,7 +385,7 @@ async function loadAdmins() {
   s.docs.forEach(d => {
     const li = document.createElement("li");
     li.innerHTML = `<span>${d.id}</span><button>Remove</button>`;
-    li.querySelector("button").onclick = async () => { if (confirm("Remove " + d.id + " as admin?")) { await admins.doc(d.id).delete(); loadAdmins(); } };
+    li.querySelector("button").onclick = async () => { if (await confirmBox("Remove admin", "Remove " + d.id + " as an admin?", "Remove", true)) { await admins.doc(d.id).delete(); loadAdmins(); } };
     $("alist").appendChild(li);
   });
 }
@@ -398,7 +407,7 @@ $("toggle").onclick = () => {
 /* ---- Apply for Leave: CSC Form No. 6 (Revised 2020) ---- */
 const appsCol = db.collection("leaveApplications");
 let apps = [], curApp = null;
-const TYPES = [["Vacation Leave","Sec. 51, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Mandatory/Forced Leave","Sec. 25, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Sick Leave","Sec. 43, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Maternity Leave","R.A. No. 11210 / IRR issued by CSC, DOLE and SSS"],["Paternity Leave","R.A. No. 8187 / CSC MC No. 71, s. 1998, as amended"],["Special Privilege Leave","Sec. 21, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Solo Parent Leave","RA No. 8972 / CSC MC No. 8, s. 2004"],["Study Leave","Sec. 68, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["10-Day VAWC Leave","RA No. 9262 / CSC MC No. 15, s. 2005"],["Rehabilitation Privilege","Sec. 55, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Special Leave Benefits for Women","RA No. 9710 / CSC MC No. 25, s. 2010"],["Special Emergency (Calamity) Leave","CSC MC No. 2, s. 2012, as amended"],["Adoption Leave","R.A. No. 8552"]];
+const TYPES = [["Vacation Leave","Sec. 51, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Mandatory/Forced Leave","Sec. 25, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Sick Leave","Sec. 43, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Maternity Leave","R.A. No. 11210 / IRR issued by CSC, DOLE and SSS"],["Paternity Leave","R.A. No. 8187 / CSC MC No. 71, s. 1998, as amended"],["Wellness Leave",""],["Special Privilege Leave","Sec. 21, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Solo Parent Leave","RA No. 8972 / CSC MC No. 8, s. 2004"],["Study Leave","Sec. 68, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["10-Day VAWC Leave","RA No. 9262 / CSC MC No. 15, s. 2005"],["Rehabilitation Privilege","Sec. 55, Rule XVI, Omnibus Rules Implementing E.O. No. 292"],["Special Leave Benefits for Women","RA No. 9710 / CSC MC No. 25, s. 2010"],["Special Emergency (Calamity) Leave","CSC MC No. 2, s. 2012, as amended"],["Adoption Leave","R.A. No. 8552"]];
 const tx = (name, ph = "") => `<input type="text" name="${name}" placeholder="${ph}">`;
 const cb = (name, val, label, cite = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}${cite ? ` <small>(${cite})</small>` : ""}</span></label>`;
 const cbl = (name, val, label, line, ph = "") => `<label class="cb"><input type="checkbox" name="${name}" value="${val}"><span>${label}</span>${tx(line, ph)}</label>`;
@@ -527,7 +536,7 @@ function appsChanged() {
 }
 async function deleteApp(a) { // an approved application cannot be deleted
   if (statusOf(a) === "Approved") return;
-  if (!confirm("Delete this leave application?")) return;
+  if (!await confirmBox("Delete leave application", "This leave application will be deleted. This cannot be undone.", "Delete", true)) return;
   try { await appsCol.doc(a.id).delete(); if (curApp === a.id) newApp(); } catch (e) { alertBox("Cannot delete", e.message); }
 }
 async function approveApp(a, yes) {
@@ -583,7 +592,7 @@ function annualHtml() { // yearly privileges: 5 days a year each, approved leave
   const row = ([t, c, u]) => `<tr><td>${t}</td><td class="num">${f3(c)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(c - u)}</b></td></tr>`;
   const tc = items.reduce((t, x) => t + x[1], 0), tu = items.reduce((t, x) => t + x[2], 0);
   return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Approved in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
-    <p class="hint">Counted from your approved applications with a date of filing in ${yr}. File Wellness Leave under "Others" in the Apply for Leave form and write "Wellness Leave".</p></div>`;
+    <p class="hint">Counted from your approved applications with a date of filing in ${yr}. Tick Wellness Leave in the Apply for Leave form.</p></div>`;
 }
 function renderAvail() { // card balance less approved leave not yet recorded on the card by HRMDO
   const c = all[0], body = $("availBody");

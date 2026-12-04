@@ -317,3 +317,7 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 #cardTable{min-width:1000px}
 #appliedView .topbar,#approvedView .topbar{margin-top:12px}
 #appliedView .hint{margin-bottom:0}
+
+.dlg .cfmsg{margin:0;color:#44544a;font-size:14px;line-height:1.45}
+.dlg .btn.dng{background:#b42318;border-color:#b42318;color:#fff}
+.dlg .btn.dng:hover{background:#8f1b12}

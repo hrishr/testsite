@@ -419,12 +419,13 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   <div class="rev">Civil Service Form No. 6<br>Revised 2020</div>
   <div class="hd">
     <div class="l"><img src="logo.png" alt=""><img src="bagong.png" alt=""></div>
-    <div class="c"><div class="t1">Republic of the Philippines</div><div class="t2">CENTRAL BICOL STATE UNIVERSITY OF AGRICULTURE</div><div class="t3">San Jose, Pili, Camarines Sur</div><h1>APPLICATION FOR LEAVE</h1></div>
+    <div class="c"><div>Republic of the Philippines</div><div class="t2">CENTRAL BICOL STATE UNIVERSITY OF AGRICULTURE</div><div>San Jose, Pili, Camarines Sur 4418</div><div><i>Website: <span class="lk">www.cbsua.edu.ph</span></i></div><div><i>Email Address: <span class="lk">op@cbsua.edu.ph</span></i></div><div><i>Trunkline: (054) 871-5531;871-5533</i></div></div>
     <div class="r"><img src="tuv.png" alt=""></div>
   </div>
+  <h1 class="ttl">APPLICATION FOR LEAVE</h1>
   <div class="rw one"><div class="p"><div class="hl">1.&nbsp; OFFICE/DEPARTMENT</div>${tx("office")}</div>
     <div class="p"><div class="nm"><span class="hl">2.&nbsp; NAME :</span><span class="hl c">(Last)</span><span class="hl c">(First)</span><span class="hl c">(Middle)</span><span></span>${tx("last")}${tx("first")}${tx("middle")}</div></div></div>
-  <div class="rw three"><div class="ln"><span class="hl">3.&nbsp; DATE OF FILING</span><input type="date" name="filed"></div><div class="ln"><span class="hl">4.&nbsp; POSITION</span>${tx("position", "e.g. Instructor I")}</div><div class="ln"><span class="hl">5.&nbsp; SALARY</span>${tx("salary", "e.g. 33,947.00")}</div></div>
+  <div class="rw three"><div class="ln"><span class="hl">3.&nbsp; DATE OF FILING</span><input type="date" name="filed"></div><div class="ln"><span class="hl">4.&nbsp; POSITION</span>${tx("position", "e.g. Instructor I")}</div><div class="ln"><span class="hl">5.&nbsp; SALARY</span>${tx("salary", "e.g. 33,947.00 PHP")}</div></div>
   <div class="sbar">6.&nbsp; DETAILS OF APPLICATION</div>
   <div class="two">
     <div><div class="hl">6.A&nbsp; TYPE OF LEAVE TO BE AVAILED OF</div><div class="gap"></div>${TYPES.map(([t, c]) => cb("type", t, t, c)).join("")}
@@ -437,7 +438,7 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
       <div class="it">Other purpose:</div>${cb("other", "Monetization of Leave Credits", "Monetization of Leave Credits")}${cb("other", "Terminal Leave", "Terminal Leave")}</div>
   </div>
   <div class="two">
-    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln dp">${tx("dates", "e.g. December 21-23, 28-29, 2026")}<button type="button" class="calbtn" id="calBtn" title="Pick the dates">&#128197;</button><input type="text" name="dateList" hidden><div class="calpop" id="calPop" hidden></div></div></div>
+    <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5" style="text-align:center"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln dp">${tx("dates", "e.g. December 21-23, 28-29, 2026")}<button type="button" class="calbtn" id="calBtn" title="Pick the dates">&#128197;</button><input type="text" name="dateList" hidden><div class="calpop" id="calPop" hidden></div></div></div>
     <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature over printed name)</div></div></div>
   </div>
   <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
@@ -460,6 +461,21 @@ const appForm = () => $("appForm");
 const appFlash = t => { $("appMsg").textContent = t; setTimeout(() => $("appMsg").textContent = "", 5000); };
 const sig = () => { const f = appForm().elements, m = (f.middle.value || "").trim(); $("sigName").textContent = [f.first.value.trim(), m ? m[0].toUpperCase() + "." : "", f.last.value.trim()].filter(Boolean).join(" ").toUpperCase(); };
 appForm().addEventListener("input", sig);
+function fmtSalary(v, final) { // 33947 -> 33,947 while typing, 33,947.00 PHP when done
+  const t = String(v).replace(/[^\d.]/g, ""), i = t.indexOf("."), dp = i < 0 ? null : t.slice(i + 1).replace(/\./g, "").slice(0, 2);
+  let ip = (i < 0 ? t : t.slice(0, i)).replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  if (final) return !ip && dp === null ? "" : `${ip || "0"}.${(dp || "").padEnd(2, "0")} PHP`;
+  return ip + (dp !== null ? "." + dp : "");
+}
+appForm().addEventListener("input", e => {
+  const el = e.target; if (el.name !== "salary") return;
+  const keep = el.value.slice(0, el.selectionStart).replace(/[^\d.]/g, "").length; // keep the caret next to the same digit
+  el.value = fmtSalary(el.value, false);
+  let p = 0, k = 0; while (p < el.value.length && k < keep) { if (/[\d.]/.test(el.value[p])) k++; p++; }
+  el.setSelectionRange(p, p);
+});
+appForm().addEventListener("focusin", e => { if (e.target.name === "salary") e.target.value = fmtSalary(e.target.value, false); });
+appForm().addEventListener("focusout", e => { if (e.target.name === "salary") e.target.value = fmtSalary(e.target.value, true); });
 function fillForm(d) {
   const f = appForm(); f.reset();
   Object.entries(d).forEach(([k, v]) => { if (v == null || typeof v === "object") return;

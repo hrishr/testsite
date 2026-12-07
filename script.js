@@ -14,7 +14,7 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth(), db = firebase.firestore(), col = db.collection("leaveCards"), admins = db.collection("admins");
 const $ = id => document.getElementById(id);
 function printAs(o) { // page orientation for this print only (card = landscape, leave form = portrait)
-  const st = document.createElement("style"); st.textContent = `@page{size:${o};margin:${o === "portrait" ? "8mm" : "10mm"}}`;
+  const st = document.createElement("style"); st.textContent = `@page{size:A4 ${o};margin:${o === "portrait" ? "8mm" : "10mm"}}`;
   document.head.appendChild(st);
   const done = () => { st.remove(); window.removeEventListener("afterprint", done); };
   window.addEventListener("afterprint", done); window.print();
@@ -282,9 +282,10 @@ async function autoSave() { // every change is saved by itself
 const edited = e => { if (e.target.closest("#cardPanel")) scheduleSave(); };
 $("cardView").addEventListener("input", edited); $("cardView").addEventListener("change", edited);
 window.addEventListener("pagehide", () => { if (saveTimer) autoSave(); });
-window.addEventListener("beforeprint", () => { // Ctrl+P on the card prints it landscape
-  if ($("app").hidden || $("cardView").hidden) return;
-  const st = document.createElement("style"); st.id = "pgland"; st.textContent = "@page{size:landscape;margin:10mm}"; document.head.appendChild(st);
+window.addEventListener("beforeprint", () => { // Ctrl+P: always A4 (card landscape, leave form portrait)
+  if ($("app").hidden) return;
+  const o = !$("cardView").hidden ? "landscape" : !$("applyView").hidden ? "portrait" : null; if (!o) return;
+  const st = document.createElement("style"); st.id = "pgland"; st.textContent = `@page{size:A4 ${o};margin:${o === "portrait" ? "8mm" : "10mm"}}`; document.head.appendChild(st);
 });
 window.addEventListener("afterprint", () => { const st = $("pgland"); if (st) st.remove(); });
 let unsubCards = null;
@@ -415,7 +416,7 @@ const sign = (n, p, label, ph1, ph2) => `<span class="u full"></span><input type
 const ro = n => `<input type="text" class="cc" name="${n}" readonly tabindex="-1">`;
 const U = (c = "") => `<span class="u ${c}"></span>`;
 function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
-  $("appFs").innerHTML = `
+  $("appFs").innerHTML = `<div class="pg">
   <div class="rev">Civil Service Form No. 6<br>Revised 2020</div>
   <div class="hd">
     <div class="l"><img src="logo.png" alt=""><img src="bagong.png" alt=""></div>
@@ -442,7 +443,7 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
     <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature over printed name)</div></div></div>
   </div>
   <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
-  <div class="two">
+  <div class="two s7">
     <div><div class="hl">7.A&nbsp; CERTIFICATION OF LEAVE CREDITS</div><div class="ln mid">As of <input type="text" class="asof" name="asOf" readonly tabindex="-1"></div>
       <table class="crt"><tr><td class="nb"></td><td>Vacation Leave</td><td>Sick Leave</td></tr><tr><td><i>Total Earned</i></td><td>${ro("vlEarned")}</td><td>${ro("slEarned")}</td></tr><tr><td><i>Less this application</i></td><td>${ro("vlLess")}</td><td>${ro("slLess")}</td></tr><tr><td><i>Balance</i></td><td>${ro("vlBal")}</td><td>${ro("slBal")}</td></tr></table>
       <div class="off"><span class="u full"></span><div>(Authorized Officer)</div></div></div>
@@ -450,11 +451,11 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
       <label class="cb"><input type="checkbox" disabled><span>For disapproval due to</span>${U("grow")}</label>${U("full ml")}${U("full ml")}${U("full ml")}
       <div class="off">${sign("officerName", "officerPos", "(Authorized Officer)", "e.g. Juan D. Dela Cruz", "e.g. Program Chairperson")}</div></div>
   </div>
-  <div class="two">
+  <div class="two s7">
     <div><div class="hl">7.C&nbsp; APPROVED FOR:</div><div class="ap">${U("s")} days with pay</div><div class="ap">${U("s")} days without pay</div><div class="ap">${U("s")} others (Specify)</div></div>
     <div><div class="hl">7.D&nbsp; DISAPPROVED DUE TO:</div>${U("full ml")}${U("full ml")}${U("full ml")}</div>
   </div>
-  <div class="fin"><div class="w">${sign("officialName", "officialPos", "<b>(Authorized Official)</b>", "e.g. Maria S. Santos, PhD", "e.g. Vice President for Academic Affairs")}</div></div>`;
+  <div class="fin"><div class="w">${sign("officialName", "officialPos", "<b>(Authorized Official)</b>", "e.g. Maria S. Santos, PhD", "e.g. Vice President for Academic Affairs")}</div></div></div>`;
 }
 buildForm();
 const appForm = () => $("appForm");

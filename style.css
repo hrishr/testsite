@@ -350,3 +350,11 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 }
 .csf6.cap .hd .l img:first-child{height:84px}.csf6.cap .hd .l img:last-child{height:77px}
 .csf6.cap .hd .c{font-size:11.5px}.csf6.cap .hd .t2{font-size:13px}.csf6.cap .hd .r img{width:165px;height:auto}
+
+/* ---- print / PDF: exactly A4, the form fills the whole sheet (spare height goes to the signature areas of section 7) ---- */
+@media print{
+  .csf6 .pg{display:flex;flex-direction:column;min-height:1318px}
+  .csf6 .s7{flex:1 1 auto}
+}
+.csf6.cap .pg{display:flex;flex-direction:column;min-height:1326px}
+.csf6.cap .s7{flex:1 1 auto}

@@ -440,7 +440,7 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
   </div>
   <div class="two">
     <div><div class="hl">6.C&nbsp; NUMBER OF WORKING DAYS APPLIED FOR</div><div class="ln lg"><input type="number" step="0.5" min="0" name="days" placeholder="e.g. 5" style="text-align:center"></div><div class="hl ind">INCLUSIVE DATES</div><div class="ln dp">${tx("dates", "e.g. December 21-23, 28-29, 2026")}<button type="button" class="calbtn" id="calBtn" title="Pick the dates">&#128197;</button><input type="text" name="dateList" hidden><div class="calpop" id="calPop" hidden></div></div></div>
-    <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature over printed name)</div></div></div>
+    <div><div class="hl">6.D&nbsp; COMMUTATION</div>${cb("comm", "Not Requested", "Not Requested")}${cb("comm", "Requested", "Requested")}<div class="off"><div class="sg" id="sigName"></div><div>(Signature of Applicant)</div></div></div>
   </div>
   <div class="sbar">7.&nbsp; DETAILS OF ACTION ON APPLICATION</div>
   <div class="two s7">

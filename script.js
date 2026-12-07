@@ -460,7 +460,7 @@ function buildForm() { // copy of CS Form No. 6, Revised 2020 (CBSUA)
 buildForm();
 const appForm = () => $("appForm");
 const appFlash = t => { $("appMsg").textContent = t; setTimeout(() => $("appMsg").textContent = "", 5000); };
-const sig = () => { const f = appForm().elements, m = (f.middle.value || "").trim(); $("sigName").textContent = [f.first.value.trim(), m ? m[0].toUpperCase() + "." : "", f.last.value.trim()].filter(Boolean).join(" ").toUpperCase(); };
+const sig = () => {}; // 6.D keeps only the signature line (no printed name)
 appForm().addEventListener("input", sig);
 function fmtSalary(v, final) { // 33947 -> 33,947 while typing, 33,947.00 PHP when done
   const t = String(v).replace(/[^\d.]/g, ""), i = t.indexOf("."), dp = i < 0 ? null : t.slice(i + 1).replace(/\./g, "").slice(0, 2);
@@ -468,6 +468,10 @@ function fmtSalary(v, final) { // 33947 -> 33,947 while typing, 33,947.00 PHP wh
   if (final) return !ip && dp === null ? "" : `${ip || "0"}.${(dp || "").padEnd(2, "0")} PHP`;
   return ip + (dp !== null ? "." + dp : "");
 }
+appForm().addEventListener("input", e => { // First / Middle / Last name in capitals
+  const el = e.target; if (!["last", "first", "middle"].includes(el.name)) return;
+  const p = el.selectionStart; el.value = el.value.toUpperCase(); el.setSelectionRange(p, p);
+});
 appForm().addEventListener("input", e => {
   const el = e.target; if (el.name !== "salary") return;
   const keep = el.value.slice(0, el.selectionStart).replace(/[^\d.]/g, "").length; // keep the caret next to the same digit
@@ -493,10 +497,10 @@ function guessName() { // from the employee's own leave card, otherwise from the
   if (c) {
     const [sur, giv] = c.name.split(",").map(t => t.trim()), w = giv.split(/\s+/); let mid = "";
     if (w.length > 1 && w[w.length - 1].replace(".", "").length === 1) mid = w.pop().replace(".", "");
-    return {last: sur, first: w.join(" "), middle: mid, office: c.division || ""};
+    return {last: sur.toUpperCase(), first: w.join(" ").toUpperCase(), middle: mid.toUpperCase(), office: c.division || ""};
   }
   const w = (user.displayName || "").split(/\s+/).filter(Boolean);
-  return {last: w.length > 1 ? w.pop() : "", first: w.join(" "), middle: "", office: ""};
+  return {last: (w.length > 1 ? w.pop() : "").toUpperCase(), first: w.join(" ").toUpperCase(), middle: "", office: ""};
 }
 const VLT = ["Vacation Leave", "Mandatory/Forced Leave"]; // Mandatory/Forced leave is charged against Vacation Leave
 function balances() { // latest card balance less leave applied since HRMDO last updated the card
@@ -675,6 +679,7 @@ document.addEventListener("click", () => { const p = $("calPop"); if (p) p.hidde
 $("submitApp").onclick = async () => { // goes to the admins' Leave Applications
   const d = Object.fromEntries(new FormData(appForm()));
   if (!d.type && (d.typeOther || "").trim()) d.type = "Others";
+  ["last", "first", "middle"].forEach(k => d[k] = (d[k] || "").toUpperCase());
   const need = {office: "Office/Department", last: "Last name", first: "First name", filed: "Date of filing", position: "Position", salary: "Salary", type: "Type of leave", days: "Number of working days", dates: "Inclusive dates",
     officerName: "7.B Authorized Officer - name", officerPos: "7.B Authorized Officer - position", officialName: "Authorized Official - name", officialPos: "Authorized Official - position"};
   const miss = Object.keys(need).filter(k => !String(d[k] || "").trim()).map(k => need[k]);

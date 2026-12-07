@@ -358,3 +358,5 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 }
 .csf6.cap .pg{display:flex;flex-direction:column;min-height:1326px}
 .csf6.cap .s7{flex:1 1 auto}
+
+.csf6 input[name=last],.csf6 input[name=first],.csf6 input[name=middle]{text-transform:uppercase}

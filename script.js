@@ -43,17 +43,18 @@ auth.onAuthStateChanged(async u => {
   $("login").hidden = !!u; $("app").hidden = !u; $("out").hidden = !u;
   $("who").textContent = u ? u.email : "";
   if (u) { const av = $("avatar"); av.style.backgroundImage = u.photoURL ? `url("${u.photoURL}")` : ""; av.textContent = u.photoURL ? "" : (u.displayName || u.email)[0].toUpperCase(); }
-  if (u) { $("role").textContent = isAdmin ? (isSuper ? "SUPER ADMIN" : "ADMIN") : ""; applyRole(); appInit = false; curApp = null; showView("cards");
+  if (u) { $("role").textContent = isAdmin ? (isSuper ? "SUPER ADMIN" : "ADMIN") : ""; applyRole(); appInit = false; curApp = null; showView(isAdmin ? "cards" : "credits");
     if (!isAdmin) $("name").value = u.displayName || u.email;   // show the signed-in name right away
     startApps();
     if (isAdmin) await loadList(); else await watchCards();
     if (!isAdmin && all.length) { curId = all[0].id; fill(all[0]); render(); }
-    else { clearCard(); if (!isAdmin) $("name").value = u.displayName || u.email; } }
+    else { clearCard(); if (!isAdmin) $("name").value = u.displayName || u.email; }
+    if (!isAdmin) showView("credits"); }
 });
 function applyRole() {
   document.body.classList.toggle("viewer", !isAdmin);
   document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
-  $("navnew").hidden = !isAdmin;
+  $("navnew").hidden = !isAdmin; $("navcards").hidden = !isAdmin;
   $("navadm").hidden = !isSuper;
   const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
   lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapplied", isAdmin ? "Leave Applications" : "Leave Applied");
@@ -401,7 +402,7 @@ function render() {
 let appInit = false;
 function showView(v) { // sidebar views: cards / credits / avail / apply / applied / approved / admins
   if (!$("cardView").hidden && v !== "cards") flushSave();
-  if (v === "admins" && !isSuper) v = "cards";
+  if ((v === "admins" && !isSuper) || (v === "cards" && !isAdmin)) v = isAdmin ? "cards" : "credits";
   const views = {cards: "cardView", admins: "adminView", apply: "applyView", credits: "creditsView", avail: "availView", applied: "appliedView", approved: "approvedView"};
   Object.entries(views).forEach(([k, id]) => $(id).hidden = k !== v);
   [["navcards", "cards"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navapproved", "approved"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
@@ -542,14 +543,11 @@ function guessName() { // from the employee's own leave card, otherwise from the
   return {last: (w.length > 1 ? w.pop() : "").toUpperCase(), first: w.join(" ").toUpperCase(), middle: "", office: ""};
 }
 const VLT = ["Vacation Leave", "Mandatory/Forced Leave"]; // Mandatory/Forced leave is charged against Vacation Leave
-function balances() { // latest card balance less leave applied since HRMDO last updated the card
+function balances() { // latest card balance less leave already applied for (pending or approved) and not yet on the card
   const c = all[0]; if (!c) return null;
   const rows = (c.rows || []).filter(r => r.month);
-  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
-  const cut = (c.updatedAt && c.updatedAt.seconds) || 0;
-  const newer = apps.filter(a => statusOf(a) === "Approved" && sec(a.approvedAt) > cut && a.id !== curApp); // deducted once approved
-  const used = t => newer.filter(a => t.includes(a.type)).reduce((s, a) => s + n(a.days), 0);
-  return {vl: n(last.vBal) - used(VLT), sl: n(last.sBal) - used(["Sick Leave"])};
+  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {}, d = deductions(c, curApp);
+  return {vl: n(last.vBal) - d.v, sl: n(last.sBal) - d.s};
 }
 function updateCredits() { // 7.A fills itself: Total Earned (available credits), Less this application, new Balance
   if (curApp !== null || isAdmin) return;
@@ -567,13 +565,21 @@ function newApp() {
   fillForm(isAdmin ? {} : {...guessName(), filed: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)});
   updateCredits();
 }
-function showStatus(a) { const ok = statusOf(a) === "Approved"; $("appStatus").innerHTML = `<span class="st ${ok ? "ok" : "pend"}">${ok ? "Approved" : "Pending approval"}</span>`; }
+function showStatus(a) { const st = statusOf(a); $("appStatus").innerHTML = `<span class="st ${{Approved: "ok", Pending: "pend", Denied: "den"}[st]}">${st === "Pending" ? "Pending approval" : st}</span>`; }
 function openApp(a) { curApp = a.id; fillForm(a); $("appFs").disabled = true; $("submitApp").hidden = true; $("printApp").hidden = $("dlApp").hidden = false; showStatus(a); }
 $("newApp").onclick = newApp;
 $("printApp").onclick = () => printAs("portrait");
 $("dlApp").onclick = () => downloadForm();
 const typeOf = a => a.type === "Others" ? (a.typeOther || "Others") : a.type;
-const statusOf = a => a.status === "Approved" ? "Approved" : "Pending";
+const statusOf = a => a.status === "Approved" ? "Approved" : a.status === "Denied" ? "Denied" : "Pending";
+// Leave is deducted as soon as it is applied for; if it is denied the days come back.
+// Approved leave stays deducted until HRMDO has recorded it on the leave card (the card then holds it).
+const deductible = (a, cut) => { const st = statusOf(a); return st === "Pending" || (st === "Approved" && sec(a.approvedAt) > cut); };
+function deductions(c, skipId) {
+  const cut = sec(c.updatedAt), mine = apps.filter(a => a.id !== skipId && deductible(a, cut));
+  const sum = t => mine.filter(a => t.includes(a.type)).reduce((x, a) => x + n(a.days), 0);
+  return {v: sum(["Vacation Leave", "Mandatory/Forced Leave"]), s: sum(["Sick Leave"])};
+}
 const sec = t => (t && t.seconds) || 0;
 const fmtSec = t => t && t.seconds ? new Date(t.seconds * 1000).toLocaleDateString("en-PH", {year: "numeric", month: "short", day: "numeric"}) : "";
 const dateOf = a => fmtSec(a.createdAt) || (a.filed || "");
@@ -591,6 +597,7 @@ function startApps() {
 }
 function appsChanged() {
   renderApplied(); renderApproved();
+  if (!$("creditsView").hidden) renderCredits();
   if (!$("availView").hidden) renderAvail();
   if (!$("applyView").hidden) { updateCredits(); const a = apps.find(x => x.id === curApp); if (a) showStatus(a); }
 }
@@ -599,24 +606,30 @@ async function deleteApp(a) { // an approved application cannot be deleted
   if (!await confirmBox("Delete leave application", "This leave application will be deleted. This cannot be undone.", "Delete", true)) return;
   try { await appsCol.doc(a.id).delete(); if (curApp === a.id) newApp(); } catch (e) { alertBox("Cannot delete", e.message); }
 }
-async function approveApp(a, yes) {
-  const FV = firebase.firestore.FieldValue;
-  try { await appsCol.doc(a.id).update(yes ? {status: "Approved", approvedAt: FV.serverTimestamp(), approvedBy: user.email} : {status: "Pending", approvedAt: FV.delete(), approvedBy: FV.delete()}); }
-  catch (e) { alertBox("Error", e.message); }
+async function setStatusApp(a, status) { // admin: Approved / Denied (days return) / Pending (reopen)
+  const FV = firebase.firestore.FieldValue, T = FV.serverTimestamp(), X = FV.delete();
+  const upd = status === "Approved" ? {status, approvedAt: T, approvedBy: user.email, deniedAt: X, deniedBy: X}
+    : status === "Denied" ? {status, deniedAt: T, deniedBy: user.email, approvedAt: X, approvedBy: X}
+    : {status: "Pending", approvedAt: X, approvedBy: X, deniedAt: X, deniedBy: X};
+  try { await appsCol.doc(a.id).update(upd); } catch (e) { alertBox("Error", e.message); }
 }
 function fillTable(box, list, mode) { // mode: mine | approved | admin
   const apv = mode === "approved", adm = mode === "admin";
   if (!list.length) { box.innerHTML = `<div class="vmsg">${apv ? "No approved leave yet." : "No leave application yet."}</div>`; return; }
-  const total = list.reduce((t, a) => t + n(a.days), 0);
-  box.innerHTML = `<div class="panel scroll"><table class="lst"><thead><tr><th>${apv ? "Date approved" : "Date filed"}</th><th>Type of leave</th><th>Inclusive dates</th><th class="num">Days</th>${apv ? "" : "<th>Status</th>"}<th></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="3">Total days</td><td class="num">${total}</td><td colspan="${apv ? 1 : 2}"></td></tr></tfoot></table></div>`;
+  const total = list.filter(a => statusOf(a) !== "Denied").reduce((t, a) => t + n(a.days), 0); // denied days are returned
+  box.innerHTML = `<div class="panel scroll"><table class="lst"><thead><tr><th>${apv ? "Date approved" : "Date filed"}</th><th>Type of leave</th><th>Inclusive dates</th><th class="num">Days</th>${apv ? "" : "<th>Status</th>"}<th></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="3">Total days${apv ? "" : " (denied not counted)"}</td><td class="num">${total}</td><td colspan="${apv ? 1 : 2}"></td></tr></tfoot></table></div>`;
   const tb = box.querySelector("tbody");
   list.forEach(a => {
-    const ok = statusOf(a) === "Approved", tr = document.createElement("tr");
-    tr.innerHTML = `<td>${apv ? fmtSec(a.approvedAt) : dateOf(a)}</td><td>${typeOf(a)}</td><td>${a.dates || ""}</td><td class="num">${a.days || ""}</td>${apv ? "" : `<td><span class="st ${ok ? "ok" : "pend"}">${ok ? "Approved" : "Pending"}</span></td>`}<td class="acts"></td>`;
+    const st = statusOf(a), ok = st === "Approved", tr = document.createElement("tr"), cls = {Approved: "ok", Pending: "pend", Denied: "den"}[st];
+    tr.innerHTML = `<td>${apv ? fmtSec(a.approvedAt) : dateOf(a)}</td><td>${typeOf(a)}</td><td>${a.dates || ""}</td><td class="num">${a.days || ""}</td>${apv ? "" : `<td><span class="st ${cls}">${st}</span></td>`}<td class="acts"></td>`;
     const btn = (txt, cls, fn, dis, tip) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.disabled = !!dis; if (tip) b.title = tip; b.onclick = fn; tr.querySelector(".acts").appendChild(b); };
     btn("View", "ghost", () => showApp(a));
     if (apv) { btn("Print", "ghost", () => showApp(a, "print")); btn("Download", "", () => showApp(a, "pdf")); }
-    else if (adm) btn(ok ? "Revoke" : "Approve", ok ? "danger" : "", () => approveApp(a, !ok));
+    else if (adm) {
+      if (st === "Pending") { btn("Approve", "", () => setStatusApp(a, "Approved")); btn("Deny", "danger", () => setStatusApp(a, "Denied")); }
+      else if (ok) btn("Revoke", "danger", () => setStatusApp(a, "Pending"));
+      else { btn("Approve", "", () => setStatusApp(a, "Approved")); btn("Reopen", "ghost", () => setStatusApp(a, "Pending")); }
+    }
     else btn("Delete", "danger", () => deleteApp(a), ok, ok ? "Approved leave cannot be deleted" : "Delete this application");
     tb.appendChild(tr);
   });
@@ -624,7 +637,7 @@ function fillTable(box, list, mode) { // mode: mine | approved | admin
 const ownerKey = a => a.ownerEmail || a.ownerName;
 function renderApplied() { // employees: own applications; admins: search an employee, then see his or her applications
   $("appliedTitle").textContent = isAdmin ? "LEAVE APPLICATIONS" : "LEAVE APPLIED";
-  $("appliedHint").textContent = isAdmin ? "Search an employee to open the leave applications submitted to you. Approve or revoke them here." : "Leave you applied for. A pending application can be deleted; an approved one cannot.";
+  $("appliedHint").textContent = isAdmin ? "Search an employee to open the leave applications submitted to you. Approve or deny them here; a denied application gives the days back to the employee." : "Leave you applied for is deducted from your balance right away. If an application is denied, the days are returned. A pending or denied application can be deleted; an approved one cannot.";
   $("appTop").hidden = !isAdmin;
   if (!isAdmin) return fillTable($("appliedBody"), apps, "mine");
   const a0 = apps.find(a => ownerKey(a) === appUser);
@@ -634,7 +647,7 @@ function renderApplied() { // employees: own applications; admins: search an emp
 }
 function renderUserResults() {
   const q = norm($("aq").value), ul = $("ures"), m = new Map();
-  apps.forEach(a => { const k = ownerKey(a); if (!m.has(k)) m.set(k, {k, name: `${a.last || ""}, ${a.first || ""}`, n: 0, p: 0}); const u = m.get(k); u.n++; if (statusOf(a) !== "Approved") u.p++; });
+  apps.forEach(a => { const k = ownerKey(a); if (!m.has(k)) m.set(k, {k, name: `${a.last || ""}, ${a.first || ""}`, n: 0, p: 0}); const u = m.get(k); u.n++; if (statusOf(a) === "Pending") u.p++; });
   const list = [...m.values()].filter(u => !q || norm(u.name + " " + u.k).includes(q)).sort((x, y) => y.p - x.p || x.name.localeCompare(y.name));
   ul.innerHTML = list.length ? "" : '<li class="none">No employee found</li>';
   list.forEach(u => { const li = document.createElement("li"); li.className = u.k === appUser ? "on" : ""; li.innerHTML = `<b>${u.name}</b><small>${u.n} application${u.n === 1 ? "" : "s"}${u.p ? " \u00b7 " + u.p + " pending" : ""}</small>`; li.onclick = () => { appUser = u.k; $("aq").value = ""; ul.hidden = true; renderApplied(); }; ul.appendChild(li); });
@@ -643,30 +656,27 @@ function renderUserResults() {
 $("aq").oninput = $("aq").onfocus = renderUserResults;
 function renderApproved() { fillTable($("approvedBody"), apps.filter(a => statusOf(a) === "Approved").sort((x, y) => sec(y.approvedAt) - sec(x.approvedAt)), "approved"); }
 
-function annualHtml() { // yearly privileges: 5 days a year each, approved leave only
-  const yr = new Date().getFullYear(), mine = apps.filter(a => statusOf(a) === "Approved" && (a.filed || "").slice(0, 4) === String(yr));
+function annualHtml() { // yearly privileges: 5 days a year each (pending and approved applications)
+  const yr = new Date().getFullYear(), mine = apps.filter(a => statusOf(a) !== "Denied" && (a.filed || "").slice(0, 4) === String(yr));
   const used = f => mine.filter(f).reduce((t, a) => t + n(a.days), 0);
   const items = [["Force Leave", 5, used(a => a.type === "Mandatory/Forced Leave")],
     ["Wellness Leave", 5, used(a => /wellness/i.test(a.typeOther || "") || a.type === "Wellness Leave")],
     ["Special Privilege Leave", 5, used(a => a.type === "Special Privilege Leave")]];
   const row = ([t, c, u]) => `<tr><td>${t}</td><td class="num">${f3(c)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(c - u)}</b></td></tr>`;
   const tc = items.reduce((t, x) => t + x[1], 0), tu = items.reduce((t, x) => t + x[2], 0);
-  return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Approved in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
-    <p class="hint">Counted from your approved applications with a date of filing in ${yr}. Tick Wellness Leave in the Apply for Leave form.</p></div>`;
+  return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Applied in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
+    <p class="hint">Counted from your pending and approved applications with a date of filing in ${yr}; a denied application gives the days back. Tick Wellness Leave in the Apply for Leave form.</p></div>`;
 }
-function renderAvail() { // card balance less approved leave not yet recorded on the card by HRMDO
+function renderAvail() { // card balance less leave applied for (pending or approved) and not yet recorded on the card
   const c = all[0], body = $("availBody");
   if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>` + annualHtml(); $("availAsOf").textContent = ""; return; }
   const rows = (c.rows || []).filter(r => r.month);
   const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
-  const cut = sec(c.updatedAt);
-  const newer = apps.filter(a => statusOf(a) === "Approved" && sec(a.approvedAt) > cut);
-  const used = types => newer.filter(a => types.includes(a.type)).reduce((t, a) => t + n(a.days), 0);
-  const vl = n(last.vBal), sl = n(last.sBal), uv = used(["Vacation Leave", "Mandatory/Forced Leave"]), us = used(["Sick Leave"]);
+  const d = deductions(c), vl = n(last.vBal), sl = n(last.sBal), uv = d.v, us = d.s;
   const row = (t, b, u) => `<tr><td>${t}</td><td class="num">${f3(b)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(b - u)}</b></td></tr>`;
   body.innerHTML = `<div class="bigtot"><h4>TOTAL VL + SL AVAILABLE</h4><div class="big">${f3(vl + sl - uv - us)}</div><small>days</small></div>
-    <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Approved, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
-    <p class="hint">Leave is deducted here once it is approved. Approved Vacation (including Mandatory/Forced) and Sick Leave stay deducted until HRMDO records them on your leave card; after that they are counted in the card balance instead. Pending applications are not deducted.</p></div>` + annualHtml();
+    <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Applied, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
+    <p class="hint">Vacation (including Mandatory/Forced) and Sick Leave are deducted as soon as you apply. If the application is denied, the days come back. Approved leave stays deducted here until HRMDO records it on your leave card; after that it is counted in the card balance instead.</p></div>` + annualHtml();
   $("availAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}` : "";
 }
 
@@ -770,10 +780,11 @@ function renderCredits() {
   const rows = (c.rows || []).filter(r => r.month);
   const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
   const sum = k => rows.reduce((t, r) => t + n(r[k]), 0);
-  const card = (t, bal, earn, used, cls = "") => `<div class="cr-card ${cls}"><h4>${t}</h4><div class="big">${f3(n(bal))}</div><small>days available</small><div class="mini"><span>Earned in ${c.year || "the year"}: <b>${f3(earn)}</b></span><span>Used with pay: <b>${f3(used)}</b></span></div></div>`;
-  box.innerHTML = card("Vacation Leave", last.vBal, sum("vEarn"), sum("vAbsW")) + card("Sick Leave", last.sBal, sum("sEarn"), sum("sAbsW")) +
-    `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(n(last.vBal) + n(last.sBal))}</div><small>days available</small></div>`;
-  $("credAsOf").textContent = last.month ? `Balance as of ${last.month} ${c.year || ""} (latest entry on your leave card)` : "";
+  const d = deductions(c);
+  const card = (t, bal, earn, used, ap = 0) => `<div class="cr-card"><h4>${t}</h4><div class="big">${f3(n(bal) - ap)}</div><small>days available</small><div class="mini"><span>Earned in ${c.year || "the year"}: <b>${f3(earn)}</b></span><span>Used with pay: <b>${f3(used)}</b></span>${ap ? `<span>Applied, not yet on card: <b>-${f3(ap)}</b></span>` : ""}</div></div>`;
+  box.innerHTML = card("Vacation Leave", last.vBal, sum("vEarn"), sum("vAbsW"), d.v) + card("Sick Leave", last.sBal, sum("sEarn"), sum("sAbsW"), d.s) +
+    `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(n(last.vBal) + n(last.sBal) - d.v - d.s)}</div><small>days available</small></div>`;
+  $("credAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}, less the leave you applied for` : "";
 }
 
 /* ---- manual backup (super admin): everything in one JSON file ---- */

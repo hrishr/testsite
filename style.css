@@ -369,3 +369,9 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 .dlg label.chk input{width:auto;margin:0}
 .dlg input[readonly]{background:#f1f5f0;color:#44544a}
 .years button.addyr{border-style:dashed}
+
+/* Period year: no up/down arrows */
+#yr{-moz-appearance:textfield;appearance:textfield}
+#yr::-webkit-outer-spin-button,#yr::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+.st.den{background:#fde2e0;color:#a4160a}

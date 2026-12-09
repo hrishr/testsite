@@ -239,21 +239,52 @@ function confirmBox(title, msg, okText = "OK", danger = false) { // themed repla
 }
 const alertBox = (title, html) => { $("alertTitle").textContent = title; $("alertMsg").innerHTML = html; $("alertDlg").showModal(); };
 $("alertOk").onclick = () => $("alertDlg").close();
-$("navnew").onclick = () => { ["ncName", "ncDiv", "ncFirst"].forEach(i => $(i).value = ""); $("ncErr").textContent = ""; $("newDlg").showModal(); $("ncName").focus(); };
+let ncMode = "new";
+const lastBal = c => { const r = [...(c.rows || [])].reverse().find(x => x.vBal !== "" || x.sBal !== "") || {}; return {v: r.vBal || "", s: r.sBal || ""}; };
+function buildYearRows(year, firstDay, vf, sf, all12) { // balance forwarded row + the months of the year
+  const [sy, sm, sd] = (firstDay || "").split("-").map(Number), now = new Date(), cy = now.getFullYear();
+  let v = n(vf), s = n(sf); const rows = [];
+  if (vf !== "" || sf !== "") rows.push({month: "", range: "", partCode: "", part: "", vEarn: "", vAbsW: "", vBal: f3(v), vAbsWo: "", sEarn: "", sAbsW: "", sBal: f3(s), sAbsWo: "", action: "Balance forwarded"});
+  const started = year < cy ? 11 : year === cy ? now.getMonth() : -1; // months that have begun
+  const from = sy === year ? sm - 1 : 0, to = all12 ? started : (sy === year ? sm - 1 : -1);
+  for (let i = from; i <= to; i++) {
+    const a = sy === year && i === sm - 1 ? sd : 1, e = earnedCalc(a, days(i, year), i, year); v += n(e); s += n(e);
+    rows.push({month: MONTHS[i], range: `${a}-${days(i, year)}`, partCode: "", part: "", vEarn: e, vAbsW: "", vBal: f3(v), vAbsWo: "", sEarn: e, sAbsW: "", sBal: f3(s), sAbsWo: "", action: ""});
+  }
+  return rows;
+}
+function openNc(mode) { // "new" = a new employee, "year" = another year for the employee that is open
+  ncMode = mode; const cur = all.find(x => x.id === curId), yr = mode === "year" && cur;
+  $("ncTitle").textContent = yr ? "ADD YEAR - " + cur.name : "NEW LEAVE CARD";
+  $("ncName").value = yr ? cur.name : ""; $("ncDiv").value = yr ? cur.division || "" : ""; $("ncFirst").value = yr ? cur.firstDay || "" : "";
+  ["ncName", "ncDiv", "ncFirst"].forEach(i => { $(i).readOnly = !!yr; });
+  const mine = yr ? all.filter(x => x.name === cur.name) : [], top = Math.max(0, ...mine.map(x => n(x.year)));
+  $("ncYear").value = yr ? Math.min(top + 1, new Date().getFullYear()) || new Date().getFullYear() : new Date().getFullYear();
+  $("ncVl").value = $("ncSl").value = ""; $("ncAll").checked = true; $("ncErr").textContent = "";
+  if (yr) fwdFor(); $("newDlg").showModal(); (yr ? $("ncYear") : $("ncName")).focus();
+}
+function fwdFor() { // balance forwarded = last balance of the previous year of this employee
+  const name = $("ncName").value.trim(), y = n($("ncYear").value);
+  const prev = all.filter(x => x.name === name && n(x.year) < y).sort((a, b) => n(b.year) - n(a.year))[0];
+  const b = prev ? lastBal(prev) : {v: "", s: ""};
+  $("ncVl").value = b.v ? f3(n(b.v)) : ""; $("ncSl").value = b.s ? f3(n(b.s)) : "";
+}
+$("ncYear").addEventListener("change", () => { if (ncMode === "year") fwdFor(); });
+$("navnew").onclick = () => openNc("new");
 $("ncCancel").onclick = () => $("newDlg").close();
 $("ncOk").onclick = async () => {
-  const name = $("ncName").value.trim(), aliases = aliasesOf(name);
+  const name = $("ncName").value.trim(), aliases = aliasesOf(name), year = n($("ncYear").value), first = $("ncFirst").value, sy = n(first.slice(0, 4));
   if (!aliases.length) return $("ncErr").textContent = "Write the name as SURNAME, Given name M.";
-  const y = new Date().getFullYear(), first = $("ncFirst").value, [sy, sm, sd] = first.split("-").map(Number);
-  let rows = [];
-  if (sy === y) { const i = sm - 1, e = earnedCalc(sd, days(i, y), i, y); // first month of a new employee
-    rows = [{month: MONTHS[i], range: `${sd}-${days(i, y)}`, partCode: "", part: "", vEarn: e, vAbsW: "", vBal: e, vAbsWo: "", sEarn: e, sAbsW: "", sBal: e, sAbsWo: "", action: ""}]; }
-  const card = {name, division: $("ncDiv").value.trim(), firstDay: first, year: String(y), aliases, rows, createdBy: user.email, updatedBy: user.email};
+  if (!(year >= 1990 && year <= 2100)) return $("ncErr").textContent = "Enter the year of the card (for example 2023).";
+  if (sy && year < sy) return $("ncErr").textContent = `The employee started in ${sy}; the card year cannot be earlier.`;
+  if (all.some(c => c.name === name && n(c.year) === year)) return $("ncErr").textContent = `A leave card for ${year} already exists for this employee.`;
+  const rows = buildYearRows(year, first, $("ncVl").value, $("ncSl").value, $("ncAll").checked);
+  const card = {name, division: $("ncDiv").value.trim(), firstDay: first, year: String(year), aliases, rows, createdBy: user.email, updatedBy: user.email};
   const add = autoMonths(card); if (add) Object.assign(card, add);
   try {
     const ref = await col.add({...card, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
     const item = {...card, id: ref.id, updatedAt: {seconds: Math.floor(Date.now() / 1000)}};
-    all.push(item); all.sort((x, z) => (x.name || "").localeCompare(z.name || ""));
+    all.push(item); all.sort((x, z) => (x.name || "").localeCompare(z.name || "") || n(x.year) - n(z.year));
     $("newDlg").close(); showView("cards"); await openCard(item);
   } catch (e) { $("ncErr").textContent = e.message; }
 };
@@ -354,7 +385,15 @@ function render() {
     });
     return;
   }
-  $("years").hidden = true;
+  const cur = all.find(x => x.id === curId); // admins: all years of the open employee, and + Add year
+  $("years").hidden = !cur; $("years").innerHTML = "";
+  if (cur) {
+    all.filter(x => x.name === cur.name).sort((a, b) => n(a.year) - n(b.year)).forEach(x => {
+      const b = document.createElement("button"); b.textContent = x.year || "No year"; b.className = x.id === curId ? "on" : "";
+      b.onclick = () => openCard(x); $("years").appendChild(b);
+    });
+    const add = document.createElement("button"); add.textContent = "+ Add year"; add.className = "addyr"; add.onclick = () => openNc("year"); $("years").appendChild(add);
+  }
   if (!$("cards").hidden) renderResults();
 }
 
@@ -736,3 +775,51 @@ function renderCredits() {
     `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(n(last.vBal) + n(last.sBal))}</div><small>days available</small></div>`;
   $("credAsOf").textContent = last.month ? `Balance as of ${last.month} ${c.year || ""} (latest entry on your leave card)` : "";
 }
+
+/* ---- manual backup (super admin): everything in one JSON file ---- */
+const encBk = v => v && typeof v.toDate === "function" ? {__timestamp: v.toDate().toISOString()} : Array.isArray(v) ? v.map(encBk) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, encBk(v[k])])) : v;
+async function collectBackup() {
+  const out = {exportedAt: new Date().toISOString(), exportedBy: user.email}, counts = [];
+  for (const name of ["leaveCards", "leaveApplications", "admins"]) {
+    const snap = await db.collection(name).get(); out[name] = {};
+    snap.docs.forEach(d => { out[name][d.id] = encBk(d.data()); }); counts.push(`${snap.docs.length} ${name}`);
+  }
+  return {out, counts};
+}
+$("bkBtn").onclick = async () => {
+  $("bkMsg").textContent = "Preparing the backup...";
+  try {
+    const {out, counts} = await collectBackup(), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type: "application/json"}));
+    a.download = `leave-card-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $("bkMsg").textContent = "Backup downloaded \u2713 (" + counts.join(", ") + ")";
+  } catch (e) { $("bkMsg").textContent = ""; alertBox("Backup failed", e.message); }
+};
+/* upload the backup to the Google Drive of the signed-in super admin (CBSUA account); only files created by this app are touched (drive.file) */
+$("bkDrive").onclick = async () => {
+  $("bkMsg").textContent = "Asking Google for permission...";
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.addScope("https://www.googleapis.com/auth/drive.file");
+    provider.setCustomParameters({login_hint: user.email, hd: ALLOWED_DOMAIN});
+    const res = await auth.currentUser.reauthenticateWithPopup(provider), token = res.credential && res.credential.accessToken;
+    if (!token) throw new Error("Google did not give permission to use Drive.");
+    if ((res.user.email || "").toLowerCase() !== user.email.toLowerCase()) throw new Error("Use your own " + user.email + " account.");
+    $("bkMsg").textContent = "Preparing the backup...";
+    const {out, counts} = await collectBackup(), H = {Authorization: "Bearer " + token};
+    const call = async (url, opt) => { const r = await fetch(url, opt), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j.error && j.error.message) || ("Google Drive error " + r.status)); return j; };
+    const FOLDER = "Leave Card Backups", q = encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    let folder = ((await call(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, {headers: H})).files || [])[0];
+    if (!folder) folder = await call("https://www.googleapis.com/drive/v3/files?fields=id", {method: "POST", headers: {...H, "Content-Type": "application/json"}, body: JSON.stringify({name: FOLDER, mimeType: "application/vnd.google-apps.folder"})});
+    const now = new Date(), stamp = `${now.toISOString().slice(0, 10)}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+    const meta = {name: `leave-card-backup-${stamp}.json`, parents: [folder.id]}, bd = "bk" + Date.now();
+    const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(out, null, 2)}\r\n--${bd}--`;
+    const f = await call("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", {method: "POST", headers: {...H, "Content-Type": "multipart/related; boundary=" + bd}, body});
+    $("bkMsg").innerHTML = `Uploaded to Google Drive \u2713 ${FOLDER} / ${f.name} (${counts.join(", ")}) ` + (f.webViewLink ? `<a href="${f.webViewLink}" target="_blank" rel="noopener">Open</a>` : "");
+  } catch (e) {
+    $("bkMsg").textContent = "";
+    const m = String(e.message || e), hint = /Drive API has not been used|disabled|accessNotConfigured/i.test(m) ? "<br><br>The Google Drive API is not turned on for this Firebase project yet: Google Cloud console &rarr; APIs &amp; Services &rarr; Library &rarr; Google Drive API &rarr; Enable." : /popup/i.test(m) ? "<br><br>The Google window was closed or blocked." : "";
+    alertBox("Drive upload failed", m.replace(/</g, "&lt;") + hint);
+  }
+};

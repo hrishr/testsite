@@ -360,3 +360,12 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 .csf6.cap .s7{flex:1 1 auto}
 
 .csf6 input[name=last],.csf6 input[name=first],.csf6 input[name=middle]{text-transform:uppercase}
+
+.bk{margin-top:20px;padding-top:14px;border-top:1px solid #e3efe1}
+.bkmsg{font-size:13px;font-weight:600;color:var(--g1);margin-left:8px}
+
+.dlg .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg label.chk{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--g2);margin:12px 0 4px}
+.dlg label.chk input{width:auto;margin:0}
+.dlg input[readonly]{background:#f1f5f0;color:#44544a}
+.years button.addyr{border-style:dashed}

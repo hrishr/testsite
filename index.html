@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leave Record Card | CBSUA</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261211">
+<link rel="stylesheet" href="style.css?v=20261214">
 </head>
 <body>
 <header class="bar top">
@@ -81,6 +81,11 @@
        <div class="addadm"><input id="aemail" type="email" placeholder="name@cbsua.edu.ph"><button id="aadd" class="btn">Add admin</button></div>
        <p id="amsg" class="error"></p>
        <ul id="alist"></ul>
+       <div class="bk">
+         <h4 class="sec-t">BACKUP</h4>
+         <p class="hint">Saves every leave card, leave application and admin as one JSON file. <b>Upload</b> puts it in the "Leave Card Backups" folder of your own Google Drive (you will be asked to allow access to files created by this app); <b>Download</b> saves it on this computer. Keep backups private: they contain employee records.</p>
+         <button id="bkBtn" class="btn ghost">Download backup (JSON)</button> <button id="bkDrive" class="btn">Upload backup to Google Drive</button> <span id="bkMsg" class="bkmsg"></span>
+       </div>
      </div>
 
      <div id="creditsView" hidden>
@@ -135,10 +140,18 @@
 
 <dialog id="alertDlg" class="dlg"><h3 id="alertTitle"></h3><div id="alertMsg"></div><div class="dlgf"><button type="button" id="alertOk" class="btn">OK</button></div></dialog>
 <dialog id="confirmDlg" class="dlg"><h3 id="cfTitle"></h3><p id="cfMsg" class="cfmsg"></p><div class="dlgf"><button type="button" id="cfCancel" class="btn ghost">Cancel</button><button type="button" id="cfOk" class="btn">OK</button></div></dialog>
-<dialog id="newDlg" class="dlg"><h3>NEW LEAVE CARD</h3>
+<dialog id="newDlg" class="dlg"><h3 id="ncTitle">NEW LEAVE CARD</h3>
   <label>Name<input id="ncName" placeholder="SURNAME, Given name M." autocomplete="off"></label>
   <label>Division / Office<input id="ncDiv" autocomplete="off"></label>
-  <label>1st day of service<input id="ncFirst" type="date"></label>
+  <div class="dgrid">
+    <label>1st day of service<input id="ncFirst" type="date"></label>
+    <label>Year of this card<input id="ncYear" type="number" min="1990" max="2100"></label>
+  </div>
+  <div class="dgrid">
+    <label>Balance forwarded - Vacation<input id="ncVl" type="number" step="0.001" placeholder="optional"></label>
+    <label>Balance forwarded - Sick<input id="ncSl" type="number" step="0.001" placeholder="optional"></label>
+  </div>
+  <label class="chk"><input id="ncAll" type="checkbox" checked> Add the months of the year (1.250 earned each)</label>
   <p id="ncErr" class="error"></p>
   <div class="dlgf"><button type="button" id="ncCancel" class="btn ghost">Cancel</button><button type="button" id="ncOk" class="btn">OK</button></div>
 </dialog>
@@ -149,6 +162,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="script.js?v=20261211"></script>
+<script src="script.js?v=20261214"></script>
 </body>
 </html>

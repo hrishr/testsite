@@ -375,3 +375,8 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 #yr::-webkit-outer-spin-button,#yr::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
 .st.den{background:#fde2e0;color:#a4160a}
+
+.fwdbar{background:#fff7e0;border:1px solid #e6c766;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px}
+.sumpanel{margin-top:14px}
+table.yrs th{text-align:center}
+table.yrs td{text-align:right}table.yrs td:first-child{text-align:left}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leave Record Card | CBSUA</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261216">
+<link rel="stylesheet" href="style.css?v=20261217">
 </head>
 <body>
 <header class="bar top">
@@ -51,6 +51,7 @@
       </div>
       <div id="cardEmpty" class="vmsg" hidden>Search for an employee above to open a leave card, or use New Leave Card in the sidebar.</div>
       <div id="years" class="years" hidden></div>
+      <div id="fwdBar" class="fwdbar" hidden></div>
 
       <div class="card panel" id="cardPanel">
         <h3>LEAVE RECORD CARD</h3>
@@ -73,6 +74,7 @@
         </div>
         <p class="hint">Everything is saved automatically. Balance = previous balance + earned − absence/undertime with pay. In Particulars pick T (tardiness/undertime), A (absent) or a type of leave, then type the numbers: days-hours-minutes for T (e.g. 0-0-9), days for the others; for T, A, VL, FL and SL the ABS. UND. W/P column fills in the day equivalent (8-hour day). Click + in an Earned box to add the earned credit, and + under the last row to add a row.</p>
       </div>
+      <div id="sumBox"></div>
      </div>
 
      <div id="adminView" class="panel" hidden>
@@ -92,6 +94,7 @@
        <h3 class="vt">MY LEAVE CREDITS</h3>
        <p id="credAsOf" class="hint"></p>
        <div id="credCards" class="cred"></div>
+       <div id="credYears"></div>
        <div class="panel">
          <h4 class="sec-t">OTHER LEAVE PRIVILEGES AVAILABLE TO YOU</h4>
          <div class="scroll"><table class="ent"><thead><tr><th>Type of leave</th><th>Credits</th><th>Remarks</th></tr></thead><tbody><tr><td>Mandatory/Forced Leave</td><td><b>5 days a year</b></td><td>Charged against your Vacation Leave; forfeited if not taken within the year.</td></tr><tr><td>Special Privilege Leave</td><td><b>5 days a year</b></td><td>Non-cumulative and non-commutative; file at least 1 week ahead.</td></tr>
@@ -152,6 +155,7 @@
     <label>Balance forwarded - Sick<input id="ncSl" type="number" step="0.001" placeholder="optional"></label>
   </div>
   <label class="chk"><input id="ncAll" type="checkbox" checked> Add the months of the year (1.250 earned each)</label>
+  <p id="ncNote" class="hint"></p>
   <p id="ncErr" class="error"></p>
   <div class="dlgf"><button type="button" id="ncCancel" class="btn ghost">Cancel</button><button type="button" id="ncOk" class="btn">OK</button></div>
 </dialog>
@@ -162,6 +166,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="script.js?v=20261216"></script>
+<script src="script.js?v=20261217"></script>
 </body>
 </html>

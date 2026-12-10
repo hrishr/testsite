@@ -113,6 +113,7 @@ function addRow(d = {}) {
     if (k === "part" || k === "partCode") autoAbs(tr);
     if (!/Bal$/.test(k)) calc(); });
   $("rows").appendChild(tr);
+  return tr;
 }
 /* Particulars -> ABS. UND. W/P: T[0-0-29] = tardy/undertime (days-hours-minutes), A(2) = absent days, FL(5)/VL(n) = leave days, SL(n) = sick leave */
 const minDay = m => { // CSC conversion: minutes / 480 (8-hour day) rounded to 3 decimals, exact halves to the even digit
@@ -216,11 +217,16 @@ async function openCard(c) {
   await flushSave(); curId = c.id; fill(c); setStatus("");
   $("q").value = ""; $("cards").hidden = true; render();
 }
-function renderResults() { // search list in the top bar
-  const q = norm($("q").value), ul = $("cards");
-  const list = all.filter(c => !q || norm(`${c.name} ${c.division || ""} ${c.year || ""}`).includes(q)).slice(0, 60);
+function renderResults() { // search list in the top bar: one line per employee (all years together)
+  const q = norm($("q").value), ul = $("cards"), g = new Map();
+  all.forEach(c => { const k = norm(c.name); if (!g.has(k)) g.set(k, []); g.get(k).push(c); });
+  const list = [...g.values()].map(x => x.sort((a, b) => n(b.year) - n(a.year))).filter(x => !q || norm(`${x[0].name} ${x[0].division || ""} ${x.map(c => c.year).join(" ")}`).includes(q)).slice(0, 60);
   ul.innerHTML = list.length ? "" : '<li class="none">No employee found</li>';
-  list.forEach(c => { const li = document.createElement("li"); li.className = c.id === curId ? "on" : ""; li.innerHTML = `<b>${c.name}</b><small>${c.division || ""}${c.year ? " \u00b7 " + c.year : ""}</small>`; li.onclick = () => openCard(c); ul.appendChild(li); });
+  list.forEach(x => {
+    const yrs = x.length > 1 ? `${x[x.length - 1].year}-${x[0].year}` : x[0].year || "", li = document.createElement("li");
+    li.className = x.some(c => c.id === curId) ? "on" : "";
+    li.innerHTML = `<b>${x[0].name}</b><small>${x[0].division || ""}${yrs ? " \u00b7 " + yrs : ""}</small>`; li.onclick = () => openCard(x[0]); ul.appendChild(li);
+  });
   ul.hidden = false;
 }
 $("q").oninput = $("q").onfocus = renderResults;
@@ -259,18 +265,27 @@ function openNc(mode) { // "new" = a new employee, "year" = another year for the
   $("ncTitle").textContent = yr ? "ADD YEAR - " + cur.name : "NEW LEAVE CARD";
   $("ncName").value = yr ? cur.name : ""; $("ncDiv").value = yr ? cur.division || "" : ""; $("ncFirst").value = yr ? cur.firstDay || "" : "";
   ["ncName", "ncDiv", "ncFirst"].forEach(i => { $(i).readOnly = !!yr; });
-  const mine = yr ? all.filter(x => x.name === cur.name) : [], top = Math.max(0, ...mine.map(x => n(x.year)));
+  const mine = yr ? all.filter(x => norm(x.name) === norm(cur.name)) : [], top = Math.max(0, ...mine.map(x => n(x.year)));
   $("ncYear").value = yr ? Math.min(top + 1, new Date().getFullYear()) || new Date().getFullYear() : new Date().getFullYear();
-  $("ncVl").value = $("ncSl").value = ""; $("ncAll").checked = true; $("ncErr").textContent = "";
+  $("ncVl").value = $("ncSl").value = ""; $("ncAll").checked = true; $("ncErr").textContent = ""; $("ncNote").textContent = "";
   if (yr) fwdFor(); $("newDlg").showModal(); (yr ? $("ncYear") : $("ncName")).focus();
 }
-function fwdFor() { // balance forwarded = last balance of the previous year of this employee
+function fwdFor() { // balance forwarded = balance at the end of the previous year of this employee
   const name = $("ncName").value.trim(), y = n($("ncYear").value);
-  const prev = all.filter(x => x.name === name && n(x.year) < y).sort((a, b) => n(b.year) - n(a.year))[0];
-  const b = prev ? lastBal(prev) : {v: "", s: ""};
-  $("ncVl").value = b.v ? f3(n(b.v)) : ""; $("ncSl").value = b.s ? f3(n(b.s)) : "";
+  const prev = chainYears(all.filter(x => norm(x.name) === norm(name) && n(x.year) < y)).pop();
+  if (!prev) { if (ncMode === "year") $("ncVl").value = $("ncSl").value = ""; return; }
+  $("ncVl").value = f3(prev.ev); $("ncSl").value = f3(prev.es);
 }
-$("ncYear").addEventListener("change", () => { if (ncMode === "year") fwdFor(); });
+$("ncYear").addEventListener("change", fwdFor);
+$("ncName").addEventListener("change", () => { // an employee that already has cards: carry the balance forward
+  if (ncMode !== "new") return;
+  const mine = all.filter(x => norm(x.name) === norm($("ncName").value)); $("ncNote").textContent = "";
+  if (!mine.length) return;
+  const ref = [...mine].sort((a, b) => n(b.year) - n(a.year))[0];
+  if (!$("ncDiv").value) $("ncDiv").value = ref.division || ""; if (!$("ncFirst").value) $("ncFirst").value = ref.firstDay || "";
+  $("ncYear").value = Math.min(n(ref.year) + 1, new Date().getFullYear()); fwdFor();
+  $("ncNote").textContent = `This employee already has a leave card (${mine.map(x => x.year).sort().join(", ")}). The balance is carried forward.`;
+});
 $("navnew").onclick = () => openNc("new");
 $("ncCancel").onclick = () => $("newDlg").close();
 $("ncOk").onclick = async () => {
@@ -278,8 +293,10 @@ $("ncOk").onclick = async () => {
   if (!aliases.length) return $("ncErr").textContent = "Write the name as SURNAME, Given name M.";
   if (!(year >= 1990 && year <= 2100)) return $("ncErr").textContent = "Enter the year of the card (for example 2023).";
   if (sy && year < sy) return $("ncErr").textContent = `The employee started in ${sy}; the card year cannot be earlier.`;
-  if (all.some(c => c.name === name && n(c.year) === year)) return $("ncErr").textContent = `A leave card for ${year} already exists for this employee.`;
-  const rows = buildYearRows(year, first, $("ncVl").value, $("ncSl").value, $("ncAll").checked);
+  if (all.some(c => norm(c.name) === norm(name) && n(c.year) === year)) return $("ncErr").textContent = `A leave card for ${year} already exists for this employee.`;
+  let vf = $("ncVl").value, sf = $("ncSl").value;
+  if (vf === "" && sf === "") { const prev = chainYears(all.filter(x => norm(x.name) === norm(name) && n(x.year) < year)).pop(); if (prev) { vf = f3(prev.ev); sf = f3(prev.es); } } // always carry the balance
+  const rows = buildYearRows(year, first, vf, sf, $("ncAll").checked);
   const card = {name, division: $("ncDiv").value.trim(), firstDay: first, year: String(year), aliases, rows, createdBy: user.email, updatedBy: user.email};
   const add = autoMonths(card); if (add) Object.assign(card, add);
   try {
@@ -386,14 +403,22 @@ function render() {
     });
     return;
   }
-  const cur = all.find(x => x.id === curId); // admins: all years of the open employee, and + Add year
-  $("years").hidden = !cur; $("years").innerHTML = "";
+  const cur = all.find(x => x.id === curId); // admins: all years of the open employee, summary, + Add year
+  $("years").hidden = !cur; $("years").innerHTML = ""; $("sumBox").innerHTML = ""; $("fwdBar").hidden = true;
   if (cur) {
-    all.filter(x => x.name === cur.name).sort((a, b) => n(a.year) - n(b.year)).forEach(x => {
+    const mine = all.filter(x => norm(x.name) === norm(cur.name)), ch = chainYears(mine);
+    [...mine].sort((a, b) => n(a.year) - n(b.year)).forEach(x => {
       const b = document.createElement("button"); b.textContent = x.year || "No year"; b.className = x.id === curId ? "on" : "";
       b.onclick = () => openCard(x); $("years").appendChild(b);
     });
     const add = document.createElement("button"); add.textContent = "+ Add year"; add.className = "addyr"; add.onclick = () => openNc("year"); $("years").appendChild(add);
+    $("sumBox").innerHTML = summaryHtml(ch, "YEARLY SUMMARY - " + cur.name);
+    const i = ch.findIndex(y => y.card.id === cur.id), me = ch[i], prev = ch[i - 1];
+    if (prev && me && !me.fwd) { // the year before has a balance that this card does not start from
+      $("fwdBar").hidden = false;
+      $("fwdBar").innerHTML = `<span>No balance is forwarded from <b>${prev.year}</b> to this card. ${prev.year} ended with <b>${f3(prev.ev)}</b> Vacation and <b>${f3(prev.es)}</b> Sick Leave.</span><button class="btn" id="fwdBtn">Add balance forwarded</button>`;
+      $("fwdBtn").onclick = () => { const tr = addRow({action: "Balance forwarded", vBal: f3(prev.ev), sBal: f3(prev.es)}); $("rows").insertBefore(tr, $("rows").firstChild); calc(); applyRole(); scheduleSave(); $("fwdBar").hidden = true; };
+    }
   }
   if (!$("cards").hidden) renderResults();
 }
@@ -543,11 +568,10 @@ function guessName() { // from the employee's own leave card, otherwise from the
   return {last: (w.length > 1 ? w.pop() : "").toUpperCase(), first: w.join(" ").toUpperCase(), middle: "", office: ""};
 }
 const VLT = ["Vacation Leave", "Mandatory/Forced Leave"]; // Mandatory/Forced leave is charged against Vacation Leave
-function balances() { // latest card balance less leave already applied for (pending or approved) and not yet on the card
+function balances() { // balance carried to the latest year, less leave already applied for (pending or approved) and not yet on the card
   const c = all[0]; if (!c) return null;
-  const rows = (c.rows || []).filter(r => r.month);
-  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {}, d = deductions(c, curApp);
-  return {vl: n(last.vBal) - d.v, sl: n(last.sBal) - d.s};
+  const y = chainYears(all).pop(), d = deductions(c, curApp);
+  return {vl: y.ev - d.v, sl: y.es - d.s};
 }
 function updateCredits() { // 7.A fills itself: Total Earned (available credits), Less this application, new Balance
   if (curApp !== null || isAdmin) return;
@@ -667,17 +691,15 @@ function annualHtml() { // yearly privileges: 5 days a year each (pending and ap
   return `<div class="panel scroll" style="margin-top:14px"><h4 class="sec-t">FORCE, WELLNESS AND SPECIAL PRIVILEGE LEAVE - ${yr}</h4><table class="lst"><thead><tr><th>Leave</th><th class="num">Credits per year</th><th class="num">Applied in ${yr}</th><th class="num">Remaining</th></tr></thead><tbody>${items.map(row).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(tc)}</td><td class="num">${f3(tu)}</td><td class="num">${f3(tc - tu)}</td></tr></tfoot></table>
     <p class="hint">Counted from your pending and approved applications with a date of filing in ${yr}; a denied application gives the days back. Tick Wellness Leave in the Apply for Leave form.</p></div>`;
 }
-function renderAvail() { // card balance less leave applied for (pending or approved) and not yet recorded on the card
+function renderAvail() { // balance carried from all years, less leave applied for (pending or approved) and not yet recorded on the card
   const c = all[0], body = $("availBody");
   if (!c) { body.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>` + annualHtml(); $("availAsOf").textContent = ""; return; }
-  const rows = (c.rows || []).filter(r => r.month);
-  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
-  const d = deductions(c), vl = n(last.vBal), sl = n(last.sBal), uv = d.v, us = d.s;
+  const y = chainYears(all).pop(), d = deductions(c), vl = y.ev, sl = y.es, uv = d.v, us = d.s;
   const row = (t, b, u) => `<tr><td>${t}</td><td class="num">${f3(b)}</td><td class="num">${f3(u)}</td><td class="num"><b>${f3(b - u)}</b></td></tr>`;
   body.innerHTML = `<div class="bigtot"><h4>TOTAL VL + SL AVAILABLE</h4><div class="big">${f3(vl + sl - uv - us)}</div><small>days</small></div>
     <div class="panel scroll"><table class="lst"><thead><tr><th>Leave</th><th class="num">Balance on leave card</th><th class="num">Applied, not yet on card</th><th class="num">Available</th></tr></thead><tbody>${row("Vacation Leave", vl, uv)}${row("Sick Leave", sl, us)}</tbody><tfoot><tr><td>Total</td><td class="num">${f3(vl + sl)}</td><td class="num">${f3(uv + us)}</td><td class="num">${f3(vl + sl - uv - us)}</td></tr></tfoot></table>
-    <p class="hint">Vacation (including Mandatory/Forced) and Sick Leave are deducted as soon as you apply. If the application is denied, the days come back. Approved leave stays deducted here until HRMDO records it on your leave card; after that it is counted in the card balance instead.</p></div>` + annualHtml();
-  $("availAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}` : "";
+    <p class="hint">The balance is carried from all years of your leave card. Vacation (including Mandatory/Forced) and Sick Leave are deducted as soon as you apply. If the application is denied, the days come back. Approved leave stays deducted here until HRMDO records it on your leave card; after that it is counted in the card balance instead.</p></div>` + annualHtml();
+  $("availAsOf").textContent = y.month ? `Leave card balance as of ${y.month} ${y.year}` : "";
 }
 
 /* inclusive dates: pick several days on a calendar; the text and the count in 6.C fill themselves */
@@ -773,18 +795,38 @@ async function downloadForm() {
   } catch (e) { appFlash(""); alertBox("Download failed", `Use Print and choose Save as PDF instead.<br><small>${e.message}</small>`); }
 }
 
+/* ---- all years of one employee: balances are carried from year to year ---- */
+function chainYears(cards) { // oldest year first; a card without its own "balance forwarded" row continues from the year before
+  let pv = 0, ps = 0; const out = [];
+  [...cards].sort((a, b) => n(a.year) - n(b.year)).forEach(c => {
+    const rows = c.rows || [], f = rows[0] || {};
+    const fv = !f.vEarn && !f.vAbsW && f.vBal !== undefined && f.vBal !== "", fs = !f.sEarn && !f.sAbsW && f.sBal !== undefined && f.sBal !== ""; // same rule as the table
+    const lastOf = k => [...rows].reverse().find(r => r[k] !== undefined && r[k] !== "") || {};
+    const sum = k => rows.reduce((t, r) => t + n(r[k]), 0), lv = lastOf("vBal"), ls = lastOf("sBal"), lm = [...rows].reverse().find(r => r.month) || {};
+    const y = {card: c, year: c.year, fwd: fv || fs, ov: fv ? n(f.vBal) : pv, os: fs ? n(f.sBal) : ps, vEarn: sum("vEarn"), sEarn: sum("sEarn"), vUsed: sum("vAbsW"), sUsed: sum("sAbsW"),
+      ev: n(lv.vBal) + (fv ? 0 : pv), es: n(ls.sBal) + (fs ? 0 : ps), month: lm.month || ""};
+    out.push(y); pv = y.ev; ps = y.es;
+  });
+  return out;
+}
+function summaryHtml(ch, title) { // one line per year: forwarded, earned, used, balance
+  if (!ch.length) return "";
+  const sum = k => ch.reduce((t, y) => t + y[k], 0), last = ch[ch.length - 1], N = v => `<td class="num">${f3(v)}</td>`, B = v => `<td class="num"><b>${f3(v)}</b></td>`;
+  const rows = ch.map(y => `<tr><td><b>${y.year}</b></td>${N(y.ov)}${N(y.vEarn)}${N(y.vUsed)}${B(y.ev)}${N(y.os)}${N(y.sEarn)}${N(y.sUsed)}${B(y.es)}</tr>`).join("");
+  return `<div class="panel scroll sumpanel"><h4 class="sec-t">${title}</h4><table class="lst yrs"><thead><tr><th rowspan="2">Year</th><th colspan="4">Vacation Leave</th><th colspan="4">Sick Leave</th></tr><tr><th class="num">Forwarded</th><th class="num">Earned</th><th class="num">Used w/p</th><th class="num">Balance</th><th class="num">Forwarded</th><th class="num">Earned</th><th class="num">Used w/p</th><th class="num">Balance</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td></td>${N(sum("vEarn"))}${N(sum("vUsed"))}${B(last.ev)}<td></td>${N(sum("sEarn"))}${N(sum("sUsed"))}${B(last.es)}</tr></tfoot></table><p class="hint">The balance at the end of each year is carried forward to the next year.</p></div>`;
+}
+
 /* ---- my leave credits (employees) ---- */
-function renderCredits() {
+function renderCredits() { // everything since the first year of the employee
   const c = all[0], box = $("credCards");
-  if (!c) { box.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>`; $("credAsOf").textContent = ""; return; }
-  const rows = (c.rows || []).filter(r => r.month);
-  const last = [...rows].reverse().find(r => r.vBal !== "" || r.sBal !== "") || {};
-  const sum = k => rows.reduce((t, r) => t + n(r[k]), 0);
-  const d = deductions(c);
-  const card = (t, bal, earn, used, ap = 0) => `<div class="cr-card"><h4>${t}</h4><div class="big">${f3(n(bal) - ap)}</div><small>days available</small><div class="mini"><span>Earned in ${c.year || "the year"}: <b>${f3(earn)}</b></span><span>Used with pay: <b>${f3(used)}</b></span>${ap ? `<span>Applied, not yet on card: <b>-${f3(ap)}</b></span>` : ""}</div></div>`;
-  box.innerHTML = card("Vacation Leave", last.vBal, sum("vEarn"), sum("vAbsW"), d.v) + card("Sick Leave", last.sBal, sum("sEarn"), sum("sAbsW"), d.s) +
-    `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(n(last.vBal) + n(last.sBal) - d.v - d.s)}</div><small>days available</small></div>`;
-  $("credAsOf").textContent = last.month ? `Leave card balance as of ${last.month} ${c.year || ""}, less the leave you applied for` : "";
+  if (!c) { box.innerHTML = `<div class="vmsg">No leave card found for the name on your account (${user.displayName || user.email}). Please inform HRMDO.</div>`; $("credYears").innerHTML = ""; $("credAsOf").textContent = ""; return; }
+  const ch = chainYears(all), y = ch[ch.length - 1], first = ch[0], d = deductions(c), sum = k => ch.reduce((t, x) => t + x[k], 0);
+  const span = ch.length > 1 ? `${first.year}-${y.year}` : `${first.year}`;
+  const card = (t, bal, earn, used, ap, fwd) => `<div class="cr-card"><h4>${t}</h4><div class="big">${f3(bal - ap)}</div><small>days available</small><div class="mini">${first.fwd ? `<span>Balance brought forward in ${first.year}: <b>${f3(fwd)}</b></span>` : ""}<span>Earned ${span}: <b>${f3(earn)}</b></span><span>Used with pay ${span}: <b>${f3(used)}</b></span>${ap ? `<span>Applied, not yet on card: <b>-${f3(ap)}</b></span>` : ""}</div></div>`;
+  box.innerHTML = card("Vacation Leave", y.ev, sum("vEarn"), sum("vUsed"), d.v, first.ov) + card("Sick Leave", y.es, sum("sEarn"), sum("sUsed"), d.s, first.os) +
+    `<div class="cr-card tot"><h4>Total VL + SL</h4><div class="big">${f3(y.ev + y.es - d.v - d.s)}</div><small>days available</small></div>`;
+  $("credYears").innerHTML = summaryHtml(ch, "YEARLY SUMMARY");
+  $("credAsOf").textContent = y.month ? `Leave card balance as of ${y.month} ${y.year}, carried from all years, less the leave you applied for` : "";
 }
 
 /* ---- manual backup (super admin): everything in one JSON file ---- */

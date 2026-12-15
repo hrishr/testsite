@@ -380,3 +380,106 @@ table.lst .btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
 .sumpanel{margin-top:14px}
 table.yrs th{text-align:center}
 table.yrs td{text-align:right}table.yrs td:first-child{text-align:left}
+
+/* ================= DTR Calculator (scoped to #dtrView) ================= */
+#dtrView{--bg:#126533;--card:#fff;--tx:#1b2b22;--mut:#5c6b62;--bd:#e3e6df;--ac:#126533;--gold:#d9a521;--bad:#c62828;--ok:#2e7d32;--wk:#f1f3ee;--hd:#224a36;color:var(--tx);font:15px/1.45 Inter,system-ui,sans-serif}
+#dtrView table{min-width:0}
+#dtrView th,#dtrView td{border:0;background:transparent;text-transform:none;letter-spacing:0}
+#dtrView th{background:transparent;font-size:13px;padding:3px 4px}
+#dtrView{--bg:#126533;--card:#fff;--tx:#1b2b22;--mut:#5c6b62;--bd:#e3e6df;--ac:#126533;--gold:#d9a521;--bad:#c62828;--ok:#2e7d32;--wk:#f1f3ee;--hd:#224a36;box-sizing:border-box;color-scheme:light}
+#dtrView *{box-sizing:border-box}
+#dtrView .in{max-width:none;margin:0 auto;padding:0 clamp(12px,2vw,32px);display:flex;align-items:center;gap:14px}
+#dtrView .ctg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:16px}
+@media(max-width:900px){#dtrView .ctg{grid-template-columns:1fr}}
+#dtrView .ct{width:100%;min-width:0}
+#dtrView .ct th{text-align:center}
+#dtrView .ct td{padding:4px 6px;font-size:14px}
+#dtrView h1{font-size:28px;margin:0 0 4px;color:#fff;font-weight:700}
+#dtrView p.s{color:#d6eadc;margin:0 0 18px}
+#dtrView .card{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:16px;margin-bottom:16px}
+#dtrView .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){#dtrView .grid{grid-template-columns:1fr}}
+#dtrView label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px;font-weight:500}
+#dtrView input{font:inherit;color:var(--tx);background:#fff;border:1px solid #cfd6cc;border-radius:8px;padding:5px 7px;width:100%}
+#dtrView select{font:inherit;color:var(--tx);background:#fff;border:1px solid #cfd6cc;border-radius:8px;padding:6px 8px;width:100%}
+#dtrView select:focus{outline:2px solid var(--gold)}
+#dtrView input:focus{outline:2px solid var(--gold);outline-offset:0}
+#dtrView .row{display:flex;gap:10px;flex-wrap:wrap}
+#dtrView .row>div{flex:1;min-width:100px}
+#dtrView #prev{max-width:100%;border-radius:8px;border:1px solid var(--bd);display:none;margin-top:10px}
+#dtrView .tw{overflow-x:auto}
+#dtrView table{border-collapse:collapse;width:100%;min-width:640px}
+#dtrView th,#dtrView td{border-bottom:1px solid var(--bd);padding:3px 4px;text-align:center;font-size:13px}
+#dtrView th{color:var(--mut);font-weight:600}
+#dtrView td input{text-align:center;padding:3px 2px}
+#dtrView tr.wk td{background:var(--wk);color:var(--mut);letter-spacing:.3em}
+#dtrView .res{font-weight:700}
+#dtrView .diff{color:var(--bad)}
+#dtrView .okc{color:var(--ok)}
+#dtrView .big{display:flex;gap:14px;flex-wrap:wrap}
+#dtrView .big div{flex:1;min-width:110px}
+#dtrView .big b{display:block;font-size:24px;color:var(--ac)}
+#dtrView button{font:inherit;font-weight:600;background:var(--ac);color:#fff;border:0;border-radius:999px;padding:7px 16px;cursor:pointer}
+#dtrView button.g{background:#fff;color:var(--ac);border:1px solid #cfd6cc}
+#dtrView small{color:var(--mut)}
+#dtrView input.lt{background:#ffd9a6;border-color:#f08c00;color:#7a4300}
+#dtrView input.ut{background:#cfe5ff;border-color:#1e88e5;color:#0d47a1}
+#dtrView input.ed{border:1px solid #d32f2f;box-shadow:0 0 0 1px #d32f2f;color:#b71c1c;font-weight:600}
+#dtrView input.ed:not(.lt):not(.ut){background:#ffe0e0}
+#dtrView td.l.on,#dtrView td.u.on,#dtrView td.lh.on{font-weight:700}
+#dtrView td.lh.on,#dtrView td.l.on .ce{background:#ffd9a6;color:#7a4300}
+#dtrView .ce{display:block;min-height:1.4em;min-width:1.5em;padding:3px 2px;border:1px solid #cfd6cc;border-radius:8px;background:#fff;outline:none}
+#dtrView .ce:focus{outline:2px solid var(--gold)}
+#dtrView td.l.on input{background:#ffd9a6;border-color:#f08c00;color:#7a4300;font-weight:700}
+#dtrView td.u.on input{background:#cfe5ff;border-color:#1e88e5;color:#0d47a1;font-weight:700}
+#dtrView td.l input,#dtrView td.u input{text-align:center}
+#dtrView .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}
+@media(max-width:980px){#dtrView .top{grid-template-columns:1fr}}
+#dtrView .top .card{margin-bottom:16px}
+#dtrView .layout>.card{margin-bottom:0}
+#dtrView .lc{display:flex;flex-direction:column;contain:size}
+#dtrView .lc .sc{flex:1 1 0;min-height:0;max-height:none}
+#dtrView .dt table{table-layout:auto;width:100%;min-width:0}
+#dtrView .dt th{white-space:normal;line-height:1.2;padding:4px 2px;vertical-align:bottom;font-size:12px}
+#dtrView .dt td{padding:3px 2px;white-space:nowrap;font-size:12.5px}
+#dtrView .dt.card{padding:10px}
+#dtrView .dt td input{width:4.5em;min-width:0;padding:3px 1px;font-size:12px;border-radius:7px}
+#dtrView .dt td input[data-c="U"],#dtrView .dt td input[data-c="6"]{width:3.1em}
+#dtrView .dt td .ce{width:3.1em;min-width:0;margin:0 auto;font-size:12px;padding:3px 1px;border-radius:7px}
+#dtrView .dt td:first-child,#dtrView .dt th:first-child{width:1%;white-space:nowrap}
+#dtrView .dt td.res,#dtrView .dt tfoot td{white-space:nowrap}
+#dtrView tfoot td{font-weight:700;border-top:2px solid var(--gold);border-bottom:0;padding:7px 4px;font-size:14px}
+#dtrView .ec .big{margin-top:14px}
+#dtrView .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+@media(max-width:1200px){#dtrView .layout{grid-template-columns:1fr}
+#dtrView .lc{contain:none}
+#dtrView .lc .sc{flex:none;max-height:calc(37px * 20 + 38px)}}
+#dtrView .lc{margin-bottom:0}
+#dtrView .sc{max-height:calc(37px * 20 + 38px);overflow:auto;border:1px solid var(--bd);border-radius:8px}
+#dtrView .lt{min-width:560px}
+#dtrView .lt td,#dtrView .lt th{white-space:nowrap}
+#dtrView .lt td:first-child{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+#dtrView .lt thead th{position:sticky;top:0;background:#fff;z-index:1;box-shadow:0 1px 0 var(--bd)}
+#dtrView .lt td{height:37px;padding:0 6px;font-size:12.5px}
+#dtrView .lt td button{padding:3px 12px;font-size:12.5px}
+#dtrView .lt tbody tr{cursor:pointer}
+#dtrView .lt tbody tr:hover{background:var(--wk)}
+#dtrView .rc .card{margin-bottom:16px}
+#dtrView .rc table{min-width:520px}
+#dtrView h1{color:var(--hd);font-size:22px;margin:0 0 4px}
+#dtrView p.s{color:var(--mut);margin:0 0 14px}
+#dtrView .dtrtabs{display:flex;gap:8px;margin:0 0 14px}
+#dtrView .dtrtabs button{background:#fff;color:var(--ac);border:1px solid #b9d4b6;border-radius:999px;padding:7px 18px}
+#dtrView .dtrtabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#dtrView .lk{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#dtrView .lk.ok{background:#d9f0df;color:#14663a}#dtrView .lk.warn{background:#fff1cf;color:#8a5a00}#dtrView .lk.bad{background:#fde2e0;color:#a4160a}
+#dtrView button:disabled{opacity:.45;cursor:not-allowed}
+#dtrView .lt td button{padding:3px 11px}
+@media print{#dtrView{display:none!important}}
+
+
+/* DTR page: the app has a sidebar, so use one column for the list and the day table */
+#dtrView .layout{grid-template-columns:minmax(0,1fr)}
+#dtrView #dtr_prev:not([src]){display:none}
+#dtrView .lc{contain:none}
+#dtrView .lc .sc{flex:none;max-height:calc(37px * 20 + 38px)}

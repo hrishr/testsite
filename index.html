@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leave Record Card | CBSUA</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261217">
+<link rel="stylesheet" href="style.css?v=20261222">
 </head>
 <body>
 <header class="bar top">
@@ -29,6 +29,7 @@
       <nav class="sb-nav">
         <button id="navnew" class="nav accent" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">New Leave Card</span><span class="tip">New Leave Card</span></button>
         <button id="navcards" class="nav on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg><span class="lbl">Leave Cards</span><span class="tip">Leave Cards</span></button>
+        <button id="navdtr" class="nav" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg><span class="lbl">DTR Calculator</span><span class="tip">DTR Calculator</span></button>
         <button id="navcred" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span class="lbl">Leave Credits</span><span class="tip">Leave Credits</span></button>
         <button id="navavail" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2"/></svg><span class="lbl">Total Leave Available</span><span class="tip">Total Leave Available</span></button>
         <button id="navapply" class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="lbl">Apply for Leave</span><span class="tip">Apply for Leave</span></button>
@@ -125,6 +126,48 @@
        <div id="approvedBody"></div>
      </div>
 
+<div id="dtrView" hidden>
+       <h3 class="vt">DTR CALCULATOR</h3>
+       <p class="hint">Upload the DTR PDF and check the late/undertime of each employee. <b>Post to card</b> adds the tardiness (T, in days-hours-minutes) of that month to the employee's leave card, matched by name, and the ABS. UND. W/P column fills in by itself.</p>
+       <div class="dtrtabs"><button class="on" data-t="v1">Late / Undertime</button><button data-t="v2">Conversion table</button></div>
+       <div id="dtr_v1">
+
+
+
+
+<div class="layout">
+<div class="card">
+<label>1 · Upload DTR PDF (or an image to use as reference)</label>
+<div class="row" style="align-items:center"><div style="flex:3"><input type="file" id="dtr_f" accept="application/pdf,image/*"></div></div>
+<div style="margin-top:10px"><label for="dtr_sch">Schedule to compute</label><select id="dtr_sch"><option value="sched1" selected>Schedule 1 · Mon 7:30 AM–5 PM, Tue–Fri 8 AM–5 PM</option><option value="sched2">Schedule 2 · Mon 7:30 AM–6 PM, Tue–Fri 9 AM–6 PM</option><option value="sched3">Schedule 3 · Mon–Fri 7 AM–4 PM</option><option value="sched4">Schedule 4 · Mon–Fri 7:30 AM–4:30 PM</option><option value="cww">CWW · Mon 7:30 AM–6:30 PM, Tue–Fri 7 AM–6 PM</option><option value="wfh">WFH · Mon 7:30 AM–5 PM, Tue–Fri 8 AM–5 PM</option><option value="others">Others (input time manually)</option></select>
+<div id="dtr_man" class="row" style="margin-top:8px" hidden><div><label>Monday in (AM)</label><input id="dtr_mi1" value="7:30"></div><div><label>Monday out (PM)</label><input id="dtr_mo1" value="5:00"></div><div><label>Tue–Fri in (AM)</label><input id="dtr_mi2" value="8:00"></div><div><label>Tue–Fri out (PM)</label><input id="dtr_mo2" value="5:00"></div></div></div>
+<div id="dtr_msg" style="margin-top:8px"><small>PDFs are read in your browser; nothing is uploaded anywhere. The PDF needs selectable text (not a scan). Duplicate copies of the same DTR on a page are read once.</small></div>
+<img id="dtr_prev" alt="Uploaded DTR">
+</div>
+<div class="card ec"><div class="row"><div style="flex:3"><label>Employee</label><input id="dtr_nm"></div><div><label>Month</label><input type="month" id="dtr_m"></div><div style="flex:0 0 auto;display:flex;align-items:flex-end;min-width:0"><button class="g" id="dtr_rst" title="Undo your edits for this employee">Reset to PDF</button></div></div>
+<div class="big" style="margin-top:12px">
+<div><small>Total late/undertime</small><b id="dtr_tm">0 min</b></div>
+<div><small>Hours : minutes</small><b id="dtr_thm">0h 0m</b></div>
+<div><small>Day equivalent</small><b id="dtr_td">0.000</b></div>
+<div><small>Printed on DTR</small><b id="dtr_tp">—</b></div></div></div>
+<div class="card lc" id="dtr_listcard"><div class="row" style="align-items:center;margin-bottom:8px"><div><b>Employees found</b> <small id="dtr_cnt"></small></div><div style="text-align:right"><button class="g" id="dtr_postall" title="Add the late/undertime of every matched employee to the leave cards">Post all to leave cards</button> <button class="g" id="dtr_csv">Download Summary</button></div></div>
+<div id="dtr_pmsg" style="margin:0 0 8px"></div>
+<div class="sc"><table class="lt"><thead><tr><th style="text-align:left">Name</th><th>Month</th><th>L/UT (min)</th><th>h:m</th><th>Day equiv.</th><th>Tardiness</th><th>Undertime</th><th>DTR total</th><th style="text-align:left">Leave card</th><th></th></tr></thead><tbody id="dtr_lb"></tbody></table></div></div>
+<div class="card tw dt"><table><thead><tr><th>Day</th><th>AM in</th><th>AM out</th><th>PM in</th><th>PM out</th><th>OT in</th><th>OT out</th><th>ABS</th><th>Late</th><th>Under</th><th>L/UT</th><th>DTR shows</th><th>Day equiv.</th></tr></thead><tbody id="dtr_tb"></tbody><tfoot><tr><td colspan="7" style="text-align:right">TOTAL</td><td id="dtr_tlh">0</td><td id="dtr_tlm">0</td><td id="dtr_tu">0</td><td id="dtr_tt" class="okc">0</td><td id="dtr_tpp">—</td><td id="dtr_tde">0.000</td></tr></tfoot></table>
+<p><small>Times like 8:03A, 12:05P, 5:04P work (or 24-hour). Red in the L/UT column means the printed value differs from the standard rule (based on the schedule selected under the upload box). * means a half-day had no entries. Times use the 12-hour format (numbers only): AM columns are morning, PM columns are afternoon. Orange = late, blue = undertime, red outline = edited by you. Late and Under can be typed over; clear the box to go back to the automatic value.</small></p></div>
+<div hidden><input id="dtr_s0" value="7:30"><input id="dtr_s1" value="7:30"><input id="dtr_s2" value="12:00"><input id="dtr_s3" value="13:00"><input id="dtr_s4" value="17:00"><input type="checkbox" id="dtr_am"></div>
+</div>
+</div>
+<div id="dtr_v2" hidden>
+<h1>Conversion table</h1>
+<p class="s">Working hours/minutes converted into a fraction of a day, based on an 8-hour day.</p>
+<div class="ctg">
+<div class="card"><b>No. of hours</b><table class="ct" style="margin-top:8px"><thead><tr><th>Hours</th><th>Equivalent per day</th></tr></thead><tbody id="dtr_ch"></tbody></table></div>
+<div class="card"><b>Minutes 1–30</b><table class="ct" style="margin-top:8px"><thead><tr><th>Minute</th><th>Equivalent</th></tr></thead><tbody id="dtr_cm1"></tbody></table></div>
+<div class="card"><b>Minutes 31–60</b><table class="ct" style="margin-top:8px"><thead><tr><th>Minute</th><th>Equivalent</th></tr></thead><tbody id="dtr_cm2"></tbody></table></div>
+</div></div>
+     </div>
+
      <div id="applyView" hidden>
        <div class="atools">
          <button id="newApp" class="btn ghost">+ New form</button>
@@ -166,6 +209,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="script.js?v=20261217"></script>
+<script src="script.js?v=20261218"></script>
+<script src="dtr.js?v=20261220"></script>
 </body>
 </html>

@@ -54,7 +54,7 @@ auth.onAuthStateChanged(async u => {
 function applyRole() {
   document.body.classList.toggle("viewer", !isAdmin);
   document.querySelectorAll("#app .card input, #app .card select").forEach(e => e.disabled = !isAdmin);
-  $("navnew").hidden = !isAdmin; $("navcards").hidden = !isAdmin;
+  $("navnew").hidden = !isAdmin; $("navcards").hidden = !isAdmin; $("navdtr").hidden = !isAdmin;
   $("navadm").hidden = !isSuper;
   const lbl = (id, t) => { $(id).querySelector(".lbl").textContent = t; $(id).querySelector(".tip").textContent = t; };
   lbl("navcards", isAdmin ? "Leave Cards" : "My Leave Card"); lbl("navapplied", isAdmin ? "Leave Applications" : "Leave Applied");
@@ -116,11 +116,22 @@ function addRow(d = {}) {
   return tr;
 }
 /* Particulars -> ABS. UND. W/P: T[0-0-29] = tardy/undertime (days-hours-minutes), A(2) = absent days, FL(5)/VL(n) = leave days, SL(n) = sick leave */
-const minDay = m => { // CSC conversion: minutes / 480 (8-hour day) rounded to 3 decimals, exact halves to the even digit
-  let q = Math.floor(m * 1000 / 480); const r = m * 1000 - q * 480;
-  if (2 * r > 480 || (2 * r === 480 && q % 2 === 1)) q++;
-  return q / 1000;
-};
+const MIN_T = [.002,.004,.006,.008,.010,.012,.015,.017,.019,.021,.023,.025,.027,.029,.031,.033,.035,.037,.040,.042,.044,.046,.048,.050,.052,.054,.056,.058,.060,.062,.065,.067,.069,.071,.073,.075,.077,.079,.081,.083,.085,.087,.090,.092,.094,.096,.098,.100,.102,.104,.106,.108,.110,.112,.115,.117,.119,.121,.123,.125]; // CSC table: minutes to day equivalent
+const minDay = m => Math.floor(m / 60) * 0.125 + (m % 60 ? MIN_T[m % 60 - 1] : 0); // hours x .125 + minutes table
+function recalcRows(rows) { // same rules as calc(), on plain row data
+  let pv = null, ps = null;
+  rows.forEach((r, i) => {
+    const run = (prev, e, a, b) => {
+      const has = (r[e] || "") !== "" || (r[a] || "") !== "";
+      if (i === 0 && !has) return n(r[b]);
+      if (prev === null) prev = 0;
+      if (!has && (r[b] || "") === "") return prev;
+      const v = prev + n(r[e]) - n(r[a]); r[b] = f3(v); return v;
+    };
+    pv = run(pv, "vEarn", "vAbsW", "vBal"); ps = run(ps, "sEarn", "sAbsW", "sBal");
+  });
+  return rows;
+}
 function parseParticulars(t) {
   const out = {v: 0, s: 0, any: false}, RX = /([A-Za-z]+)\s*[\[(]\s*(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?){0,2})\s*[\])]/g;
   let m;
@@ -427,10 +438,11 @@ function render() {
 let appInit = false;
 function showView(v) { // sidebar views: cards / credits / avail / apply / applied / approved / admins
   if (!$("cardView").hidden && v !== "cards") flushSave();
-  if ((v === "admins" && !isSuper) || (v === "cards" && !isAdmin)) v = isAdmin ? "cards" : "credits";
-  const views = {cards: "cardView", admins: "adminView", apply: "applyView", credits: "creditsView", avail: "availView", applied: "appliedView", approved: "approvedView"};
+  if ((v === "admins" && !isSuper) || ((v === "cards" || v === "dtr") && !isAdmin)) v = isAdmin ? "cards" : "credits";
+  const views = {dtr: "dtrView", cards: "cardView", admins: "adminView", apply: "applyView", credits: "creditsView", avail: "availView", applied: "appliedView", approved: "approvedView"};
   Object.entries(views).forEach(([k, id]) => $(id).hidden = k !== v);
-  [["navcards", "cards"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navapproved", "approved"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
+  [["navcards", "cards"], ["navdtr", "dtr"], ["navcred", "credits"], ["navavail", "avail"], ["navapply", "apply"], ["navapplied", "applied"], ["navapproved", "approved"], ["navadm", "admins"]].forEach(([id, k]) => $(id).classList.toggle("on", v === k));
+  if (v === "dtr" && typeof dtrOpen === "function") dtrOpen();
   if (v === "admins") loadAdmins();
   if (v === "credits") renderCredits();
   if (v === "avail") renderAvail();
@@ -439,6 +451,7 @@ function showView(v) { // sidebar views: cards / credits / avail / apply / appli
   if (v === "apply") { if (!appInit) { appInit = true; newApp(); } updateCredits(); }
 }
 $("navcards").onclick = () => showView("cards");
+$("navdtr").onclick = () => showView("dtr");
 $("navadm").onclick = () => showView("admins");
 $("navapply").onclick = () => showView("apply");
 $("navcred").onclick = () => showView("credits");

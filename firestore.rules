@@ -12,7 +12,7 @@ service cloud.firestore {
     }
 
     // leave applications: an employee files and reads only their own (always Pending);
-    // only admins approve; an employee can delete his or her own application until it is approved
+    // only admins approve or deny; an employee can delete his or her own application until it is approved
     match /leaveApplications/{id} {
       allow create: if cbsua() && request.resource.data.ownerEmail == request.auth.token.email
                     && request.resource.data.get('status', 'Pending') == 'Pending';
@@ -20,6 +20,11 @@ service cloud.firestore {
       allow update: if admin();
       allow delete: if admin() || (cbsua() && resource.data.ownerEmail == request.auth.token.email
                     && resource.data.get('status', 'Pending') != 'Approved');
+    }
+
+    // DTR summaries (late/undertime per employee and month, stored by the DTR Calculator): admins only
+    match /dtrSummaries/{id} {
+      allow read, write: if admin();
     }
 
     // admin list: only the super admin manages it; each user can check their own entry

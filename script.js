@@ -85,6 +85,30 @@ const rangeFor = m => { // the first month of a new employee starts on the 1st d
 };
 const LEAVES = [["T", "Tardiness / Undertime"], ["A", "Absent"], ["VL", "Vacation Leave"], ["FL", "Mandatory/Forced Leave"], ["SL", "Sick Leave"], ["ML", "Maternity Leave"], ["PL", "Paternity Leave"], ["SPL", "Special Privilege Leave"], ["SOLO", "Solo Parent Leave"], ["STUDY", "Study Leave"], ["VAWC", "10-Day VAWC Leave"], ["RP", "Rehabilitation Privilege"], ["SLBW", "Special Leave Benefits for Women"], ["CL", "Special Emergency (Calamity) Leave"], ["AL", "Adoption Leave"], ["WL", "Wellness Leave"]];
 const phOf = c => !c ? "" : c === "T" ? "0-0-0" : "0"; // T = days-hours-minutes, the others = days
+/* ---- DTR summaries stored by the DTR Calculator: picking T in Particulars takes the minutes of that month from them ---- */
+const dtrCache = {}; // year -> stored summaries
+const nameWords = t => norm(String(t || "").replace(/\([^)]*\)/g, " ")).split(" ").filter(w => w.length > 1);
+async function loadDtrYear(y) { return dtrCache[y] || (dtrCache[y] = (await db.collection("dtrSummaries").where("year", "==", y).get()).docs.map(d => ({id: d.id, ...d.data()}))); }
+async function dtrFor(card, y, mi) { // stored summary of this employee for the month (matched by name), or null
+  const p = String(card.name || "").split(","), cw = [...nameWords(p[0]), ...nameWords(p[1])], mm = String(mi + 1).padStart(2, "0");
+  if (cw.length < 2) return null;
+  for (const d of await loadDtrYear(y)) { const dw = new Set(d.words || []); if (cw.every(w => dw.has(w)) && d.months && d.months[mm]) return d.months[mm]; }
+  return null;
+}
+const cardNote = t => { $("msg").textContent = t; setTimeout(() => { if ($("msg").textContent === t) $("msg").textContent = ""; }, 7000); };
+async function pullDtr(tr) {
+  const g = k => tr.querySelector(`[data-k="${k}"]`), c = all.find(x => x.id === curId);
+  if (!c || g("partCode").value !== "T") return;
+  const mi = MONTHS.indexOf(g("month").value);
+  if (mi < 0) return cardNote("Choose the month of this row, then T: the tardiness is taken from the stored DTR.");
+  let st = null;
+  try { st = await dtrFor(c, n(c.year), mi); } catch (e) { return cardNote("Could not read the stored DTR summaries: " + e.message); }
+  if (g("partCode").value !== "T") return;
+  if (!st) { g("part").placeholder = "0-0-0"; return cardNote(`No DTR is stored for ${c.name}, ${MONTHS[mi]} ${c.year}. Upload it in the DTR Calculator first.`); }
+  const m = st.minutes || 0;
+  g("part").value = `${Math.floor(m / 480)}-${Math.floor((m % 480) / 60)}-${m % 60}`;
+  autoAbs(tr); calc(); scheduleSave(); cardNote(`Tardiness of ${MONTHS[mi]} ${c.year} taken from the stored DTR: ${g("part").value}`);
+}
 function addRow(d = {}) {
   const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
   const opts = '<option value="">--</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
@@ -107,11 +131,12 @@ function addRow(d = {}) {
     tr.querySelectorAll('[data-k="vEarn"],[data-k="sEarn"]').forEach(e => { if (e === inp || e.value === "") e.value = v; }); // VL and SL together
     calc(); scheduleSave();
   });
-  tr.querySelector('[data-k="month"]').onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); };
+  tr.querySelector('[data-k="month"]').onchange = e => { const i = MONTHS.indexOf(e.target.value), r = i < 0 ? "" : rangeFor(i); tr.querySelector('[data-k="range"]').value = r; calc(); if (tr.querySelector('[data-k="partCode"]').value === "T" && !tr.querySelector('[data-k="part"]').value) pullDtr(tr); };
   tr.addEventListener("input", e => { const k = e.target.dataset.k;
     if (k === "partCode") { tr.querySelector(".pc").classList.toggle("on", !!e.target.value); tr.querySelector('[data-k="part"]').placeholder = phOf(e.target.value); }
     if (k === "part" || k === "partCode") autoAbs(tr);
-    if (!/Bal$/.test(k)) calc(); });
+    if (!/Bal$/.test(k)) calc();
+    if (k === "partCode" && e.target.value === "T") pullDtr(tr); });
   $("rows").appendChild(tr);
   return tr;
 }

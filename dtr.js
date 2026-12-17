@@ -1,7 +1,22 @@
 /* DTR Calculator (HRMDO tool) inside the leave card app.
    The computed late/undertime of each employee can be posted to that employee's leave card (matched by name). */
 (function(){
-let libsP=null,lastListHtml="";
+let libsP=null,lastListHtml="",sumTimer=null;
+/* ---- every DTR summary is stored in the database (one document per employee and year, a map of months) ---- */
+function sumSig(r){const k=recCounts(r);return[r.name,r.month,recTot(r),k.tardy,k.ut,r.printedTotal].join("|")}
+function queueSummaries(){clearTimeout(sumTimer);sumTimer=setTimeout(flushSummaries,1200)}
+async function flushSummaries(){
+  const todo=recs.filter(r=>!r.empty&&r.name&&/^\d{4}-\d{2}$/.test(r.month||"")&&r._sig!==sumSig(r));if(!todo.length)return;
+  let saved=0,err=null;
+  for(const r of todo){try{
+    const y=n(r.month.slice(0,4)),mm=r.month.slice(5,7),k=recCounts(r),id=(String(r.name).match(/\(([^)]+)\)/)||[])[1]||"";
+    const key=(id?id.toLowerCase().replace(/[^a-z0-9]+/g,"-"):wordsOf(r.name).slice().sort().join("-"))+"_"+y;
+    await db.collection("dtrSummaries").doc(key).set({name:String(r.name).replace(/\s*\([^)]*\)\s*$/,"").trim(),empId:id,words:wordsOf(r.name),year:y,
+      months:{[mm]:{minutes:recTot(r),tardyDays:k.tardy,undertimeDays:k.ut,printed:r.printedTotal==null?null:r.printedTotal,uploadedAt:new Date().toISOString()}},
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.email},{merge:true});
+    delete dtrCache[y];r._sig=sumSig(r);saved++}catch(e){err=e}}
+  if(err)$("pmsg").innerHTML="<small class='diff'>The DTR summary could not be stored: "+esc(err.message)+"</small>";
+  else if(saved)$("pmsg").innerHTML="<small>DTR summary stored in the database for <b>"+saved+"</b> employee(s). In a leave card, pick <b>T</b> in Particulars and the tardiness of that month is filled in from it.</small>"}
 function loadJs(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-lib="'+src+'"]'))return res();const s=document.createElement("script");s.src=src;s.dataset.lib=src;s.onload=res;s.onerror=()=>rej(new Error("Could not load "+src));document.head.appendChild(s)})}
 function ensureLibs(){ // PDF readers are only downloaded when the DTR Calculator is used
   return libsP||(libsP=(async()=>{await loadJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js");await loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js")})().catch(e=>{libsP=null;throw e}))}
@@ -63,6 +78,7 @@ function recTot(r){let n=0;const [y,mo]=r.month.split("-").map(Number);for(const
 function recCounts(r){let tardy=0,ut=0,absent=0;const [y,mo]=r.month.split("-").map(Number);const dim=new Date(y,mo,0).getDate();for(let d=1;d<=dim;d++){const dw=new Date(y,mo-1,d).getDay();if(dw==0||dw==6)continue;const v=r.rows[d],hasT=v&&[0,1,2,3].some(i=>String(v[i]||"").trim()!==""),lo=v&&v[7]!==undefined&&v[7]!==""&&!isNaN(+v[7])?+v[7]:0;if(!hasT||lo>=480)absent++}for(const d in r.rows){const dow=new Date(y,mo-1,+d).getDay();if(dow==0||dow==6)continue;const c=rowCalc(r.rows[d],sched(dow));if(c&&!c.bad){if(c.late>0)tardy++;if(c.ut>0)ut++}}return{tardy,ut,absent}}
 const dayEq=n=>{const h=Math.floor(n/60),m=n%60;return(h*.125+(m?T[m-1]:0)).toFixed(3)};
 function renderList(){
+  queueSummaries();
   $("postall").disabled=true;
   if(recs.length==1&&recs[0].empty){$("cnt").textContent="(0)";$("lb").innerHTML='<tr style="cursor:default"><td colspan="10" style="text-align:center;color:var(--mut);height:70px;white-space:normal">No DTRs yet. Upload a PDF to begin.</td></tr>';return}
   $("cnt").textContent="("+recs.length+")";let postable=0;

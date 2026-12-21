@@ -15,8 +15,8 @@ async function flushSummaries(){
       months:{[mm]:{minutes:recTot(r),tardyDays:k.tardy,undertimeDays:k.ut,printed:r.printedTotal==null?null:r.printedTotal,uploadedAt:new Date().toISOString()}},
       updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.email},{merge:true});
     delete dtrCache[y];r._sig=sumSig(r);saved++}catch(e){err=e}}
-  if(err)$("pmsg").innerHTML="<small class='diff'>The DTR summary could not be stored: "+esc(err.message)+"</small>";
-  else if(saved)$("pmsg").innerHTML="<small>DTR summary stored in the database for <b>"+saved+"</b> employee(s). In a leave card, pick <b>T</b> in Particulars and the tardiness of that month is filled in from it.</small>"}
+  if(err)$("smsg").innerHTML="<small class='diff'>The DTR summary could not be stored: "+esc(err.message)+"</small>";
+  else if(saved)$("smsg").innerHTML="<small>DTR summary stored in the database for <b>"+saved+"</b> employee(s). In a leave card, pick <b>T</b> in Particulars and the tardiness of that month is filled in from it.</small>"}
 function loadJs(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-lib="'+src+'"]'))return res();const s=document.createElement("script");s.src=src;s.dataset.lib=src;s.onload=res;s.onerror=()=>rej(new Error("Could not load "+src));document.head.appendChild(s)})}
 function ensureLibs(){ // PDF readers are only downloaded when the DTR Calculator is used
   return libsP||(libsP=(async()=>{await loadJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js");await loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js")})().catch(e=>{libsP=null;throw e}))}
@@ -24,9 +24,11 @@ function ensureLibs(){ // PDF readers are only downloaded when the DTR Calculato
 /* ---- link to the leave cards: the DTR name ("MARK ANGELO ZARA (E01-23-0029)") against the card name ("ZARA, Mark Angelo R.") ---- */
 function wordsOf(s){return norm(String(s||"").replace(/\([^)]*\)/g," ")).split(" ").filter(w=>w.length>1)}
 function cardWords(c){const p=String(c.name||"").split(",");return[...wordsOf(p[0]),...wordsOf(p[1])]}
+function idOf(name){const m=String(name||"").match(/\(([^)]+)\)/);return m?m[1].trim().toLowerCase():""}
 function dtrMatch(r){
-  const year=n(String(r.month||"").slice(0,4)),dw=new Set(wordsOf(r.name));
-  const hit=all.filter(c=>{const w=cardWords(c);return w.length>=2&&w.every(x=>dw.has(x))});
+  const year=n(String(r.month||"").slice(0,4)),dw=new Set(wordsOf(r.name)),id=idOf(r.name);
+  const byId=id?all.filter(c=>c.empId&&String(c.empId).toLowerCase()===id):[];
+  const hit=byId.length?byId:all.filter(c=>{const w=cardWords(c);return w.length>=2&&w.every(x=>dw.has(x))});
   const emps=[...new Set(hit.map(c=>norm(c.name)))];
   if(!emps.length)return{status:"none"};
   if(emps.length>1)return{status:"multi"};
@@ -45,14 +47,78 @@ async function post(i){ // adds (or updates) the "T d-h-m" line of that month on
   else{verb="added";const t={month:mon,range:"1-"+days(mi,y),partCode:"T",part,vEarn:"",vAbsW:eq,vBal:"",vAbsWo:"",sEarn:"",sAbsW:"",sBal:"",sAbsWo:"",action:""};
     const e=rows.findIndex(x=>x.month===mon&&(x.vEarn||x.sEarn));if(e>=0)rows.splice(e,0,t);else rows.push(t)}
   recalcRows(rows);
-  await col.doc(card.id).update({rows,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.email});
-  const upd={...card,rows,updatedAt:{seconds:Math.floor(Date.now()/1000)}};all[all.findIndex(c=>c.id===card.id)]=upd;
+  const idv=idOf(r.name),upd0={rows,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.email};if(idv&&!card.empId)upd0.empId=idv.toUpperCase();
+  await col.doc(card.id).update(upd0);
+  const upd={...card,rows,updatedAt:{seconds:Math.floor(Date.now()/1000)}};if(upd0.empId)upd.empId=upd0.empId;all[all.findIndex(c=>c.id===card.id)]=upd;
   if(curId===card.id)fill(upd);render();
   r.posted=mins;r.postedKey=r.name+"|"+r.month;return{ok:true,verb,name:card.name,mon,y,part,eq}}
 async function postOne(i){
   let x;try{x=await post(i)}catch(e){x={ok:false,why:e.message}}
   $("pmsg").innerHTML=x.ok?"<small>Tardiness <b>"+x.part+"</b> (day equivalent <b>"+x.eq+"</b>) "+x.verb+" on the leave card of <b>"+esc(x.name)+"</b>, "+x.mon+" "+x.y+".</small>":"<small class='diff'>Not posted: "+esc(x.why)+".</small>";
   renderList()}
+
+/* ---- bulk: create the leave cards of the employees in the DTR that have none ---- */
+const PARTS=new Set(["de","del","dela","delos","delas","la","las","los","san","santa","santo","van","von","di","da","dos"]);
+function fmtGiven(g){return String(g||"").split(" ").filter(Boolean).map(x=>{const t=x.replace(/\./g,"");return t.length===1?t.toUpperCase()+".":t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()}).join(" ")}
+function guessCardName(raw){ // "MARK ANGELO ZARA (E01-23-0029)" -> "ZARA, Mark Angelo"; "JUAN DELA CRUZ" -> "DELA CRUZ, Juan"
+  const s=String(raw||"").replace(/\([^)]*\)/g," ").replace(/\s+/g," ").trim();
+  if(s.includes(",")){const p=s.split(",");return p[0].trim().toUpperCase()+", "+fmtGiven(p.slice(1).join(" ").trim())}
+  const w=s.split(" ");if(w.length<2)return s.toUpperCase();
+  let k=w.length-1;while(k>1&&PARTS.has(w[k-1].toLowerCase()))k--;
+  return w.slice(k).join(" ").toUpperCase()+", "+fmtGiven(w.slice(0,k).join(" "))}
+function bulkCandidates(){ // employees of the DTR without a leave card for the year of the DTR
+  const map=new Map();
+  recs.forEach((r,i)=>{if(r.empty||!r.name||!/^\d{4}-\d{2}$/.test(r.month||""))return;
+    const mt=dtrMatch(r);if(mt.status!=="none"&&mt.status!=="noyear")return;
+    const year=n(r.month.slice(0,4)),id=idOf(r.name),key=(id||norm(r.name))+"|"+year;
+    if(!map.has(key))map.set(key,{key,year,id:id.toUpperCase(),dtrName:r.name,existing:mt.status==="noyear",name:mt.status==="noyear"?mt.emp:guessCardName(r.name),recs:[]});
+    map.get(key).recs.push(i)});
+  return[...map.values()]}
+function bulkDialog(){
+  if($("bulk"))return;
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="dtr_bulk" class="dlg" style="width:min(900px,96vw)"><h3>CREATE LEAVE CARDS FROM THE DTR</h3>
+   <p class="cfmsg" id="dtr_bulkmsg"></p>
+   <div class="dgrid"><label>Division / Office (for all, optional)<input id="dtr_bk_div" autocomplete="off"></label><div></div></div>
+   <label class="chk"><input id="dtr_bk_all" type="checkbox" checked> Add the months of the year (1.250 earned each)</label>
+   <label class="chk"><input id="dtr_bk_post" type="checkbox" checked> Also post the tardiness of this DTR to the new cards</label>
+   <div class="bkwrap"><table class="lst"><thead><tr><th style="width:34px"><input type="checkbox" id="dtr_bk_sel" checked></th><th>Name in the DTR</th><th>Name on the leave card (SURNAME, Given name M.)</th><th></th></tr></thead><tbody id="dtr_bk_rows"></tbody></table></div>
+   <p id="dtr_bk_err" class="error"></p>
+   <div class="dlgf"><button type="button" id="dtr_bk_cancel" class="btn ghost">Cancel</button><button type="button" id="dtr_bk_ok" class="btn">Create leave cards</button></div></dialog>`);
+  $("bk_cancel").onclick=()=>$("bulk").close();
+  $("bk_sel").onchange=e=>$("bk_rows").querySelectorAll("input[type=checkbox]").forEach(x=>x.checked=e.target.checked);
+  $("bk_ok").onclick=createCards}
+let bulkItems=[];
+function offerBulk(manual){
+  const list=bulkCandidates();
+  if(!list.length){if(manual)$("pmsg").innerHTML="<small>Every employee in this DTR already has a leave card.</small>";return}
+  bulkDialog();bulkItems=list;const yrs=[...new Set(list.map(x=>x.year))].join(", ");
+  $("bulkmsg").textContent=list.length+" employee"+(list.length>1?"s":"")+" in this DTR "+(list.length>1?"have":"has")+" no leave card for "+yrs+". Check the names, then create them. Each employee is matched to the card by the name written here, so write it as SURNAME, Given name M.";
+  $("bk_err").textContent="";$("bk_ok").disabled=false;$("bk_ok").textContent="Create leave cards";$("bk_sel").checked=true;
+  $("bk_rows").innerHTML=list.map((x,i)=>`<tr><td><input type="checkbox" data-i="${i}" checked></td><td style="white-space:normal">${esc(x.dtrName)}</td><td><input class="bkname" data-n="${i}" value="${esc(x.name)}" ${x.existing?"readonly":""} style="width:100%;padding:6px 8px;border:1.5px solid #b9d4b6;border-radius:6px;font:13px inherit"></td><td style="white-space:nowrap"><small>${x.existing?"adds the "+x.year+" card (balance carried forward)":"new employee"}</small></td></tr>`).join("");
+  $("bulk").showModal()}
+async function createCards(){
+  const picked=[...$("bk_rows").querySelectorAll("input[type=checkbox]")].filter(x=>x.checked).map(x=>+x.dataset.i);
+  if(!picked.length)return $("bk_err").textContent="Tick at least one employee.";
+  const div=$("bk_div").value.trim(),all12=$("bk_all").checked,doPost=$("bk_post").checked;
+  const made=[],skip=[];$("bk_ok").disabled=true;
+  for(const i of picked){
+    const it=bulkItems[i],name=$("bk_rows").querySelector('[data-n="'+i+'"]').value.trim();
+    if(!aliasesOf(name).length){skip.push(it.dtrName+": write the name as SURNAME, Given name M.");continue}
+    if(all.some(c=>norm(c.name)===norm(name)&&n(c.year)===it.year)){skip.push(name+": already has a "+it.year+" card");continue}
+    $("bk_ok").textContent="Creating "+(made.length+skip.length+1)+" / "+picked.length+"...";
+    const prev=chainYears(all.filter(c=>norm(c.name)===norm(name)&&n(c.year)<it.year)).pop(),ref=all.find(c=>norm(c.name)===norm(name));
+    const card={name,division:div||(ref&&ref.division)||"",firstDay:(ref&&ref.firstDay)||"",year:String(it.year),aliases:aliasesOf(name),
+      rows:buildYearRows(it.year,"",prev?f3(prev.ev):"",prev?f3(prev.es):"",all12),empId:it.id,createdBy:user.email,updatedBy:user.email};
+    const add=autoMonths(card);if(add)Object.assign(card,add);
+    try{const rf=await col.add({...card,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      all.push({...card,id:rf.id,updatedAt:{seconds:Math.floor(Date.now()/1000)}});made.push(it)}
+    catch(e){skip.push(name+": "+e.message)}}
+  all.sort((x,z)=>(x.name||"").localeCompare(z.name||"")||n(x.year)-n(z.year));render();
+  let posted=0;
+  if(doPost)for(const it of made)for(const ri of it.recs){if(!recTot(recs[ri]))continue;try{const x=await post(ri);if(x.ok)posted++}catch(e){}}
+  $("bulk").close();renderList();
+  $("pmsg").innerHTML="<small>Created <b>"+made.length+"</b> leave card"+(made.length===1?"":"s")+(doPost?" and posted the tardiness of "+posted+" month"+(posted===1?"":"s"):"")+"."+(skip.length?" Skipped - "+esc(skip.join("; ")):"")+"</small>"}
+
 async function postAll(){
   let ok=0;const skip=[];
   for(let i=0;i<recs.length;i++){if(recs[i].empty)continue;let x;try{x=await post(i)}catch(e){x={ok:false,why:e.message}}if(x.ok)ok++;else skip.push((recs[i].name||"(unnamed)")+": "+x.why)}
@@ -174,12 +240,14 @@ $("f").onchange=async e=>{const f=e.target.files[0];if(!f)return;
  if(f.type.startsWith("image/")){const p=$("prev");p.src=URL.createObjectURL(f);p.style.display="block";$("msg").innerHTML="<small>Images can’t be read automatically. Copy the times into the table below, or upload the PDF instead.</small>";return}
  $("msg").innerHTML="<small>Reading PDF…</small>";
  try{await ensureLibs();const r=await readPdf(f);if(!r.length){$("msg").innerHTML="<small class='diff'>No DTRs found. The PDF may be a scan, or its layout differs from Form 48. You can still enter times by hand below.</small>";return}
-  recs=r;recs.forEach(x=>x.orig=JSON.stringify(x.rows));cur=0;$("msg").innerHTML="<small>Found "+r.length+" DTR"+(r.length>1?"s":"")+". Check the values against your PDF before using them.</small>";load()}
+  recs=r;recs.forEach(x=>x.orig=JSON.stringify(x.rows));cur=0;$("msg").innerHTML="<small>Found "+r.length+" DTR"+(r.length>1?"s":"")+". Check the values against your PDF before using them.</small>";load();offerBulk()}
  catch(err){console.error(err);$("msg").innerHTML="<small class='diff'>Couldn’t read this PDF here ("+esc(err.message||err)+"). You can still enter times by hand below.</small>"}};
 const rows2=(a,b)=>{let h="";for(let m=a;m<=b;m++)h+=`<tr><td>${m}</td><td>${T[m-1].toFixed(3)}</td></tr>`;return h};
 $("ch").innerHTML=[1,2,3,4,5,6,7,8].map(h=>`<tr><td>${h}</td><td>${(h*.125).toFixed(3)}</td></tr>`).join("");$("cm1").innerHTML=rows2(1,30);$("cm2").innerHTML=rows2(31,60);
 recs=[blank()];load();
 
+$("pmsg").insertAdjacentHTML("afterend",'<div id="dtr_smsg" style="margin:0 0 8px"></div>');
+$("postall").insertAdjacentHTML("beforebegin",'<button class="g" id="dtr_makecards" title="Create the leave cards of the employees in this DTR that have none">Create missing leave cards</button> ');$("makecards").onmousedown=e=>e.preventDefault();$("makecards").onclick=()=>offerBulk(true);
 $("postall").onmousedown=e=>e.preventDefault();$("postall").onclick=postAll;
 document.querySelectorAll("#dtrView .dtrtabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#dtrView .dtrtabs button").forEach(x=>x.classList.toggle("on",x===b));$("v1").hidden=b.dataset.t!=="v1";$("v2").hidden=b.dataset.t!=="v2"});
 window.dtrOpen=()=>{renderList()}; // refresh which leave cards match when the page is opened

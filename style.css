@@ -483,3 +483,7 @@ table.yrs td{text-align:right}table.yrs td:first-child{text-align:left}
 #dtrView #dtr_prev:not([src]){display:none}
 #dtrView .lc{contain:none}
 #dtrView .lc .sc{flex:none;max-height:calc(37px * 20 + 38px)}
+
+.bkwrap{max-height:44vh;overflow:auto;margin:10px 0;border:1px solid #cfe2cc;border-radius:8px}
+.bkwrap table.lst{min-width:0;width:100%}.bkwrap td,.bkwrap th{text-align:left;padding:6px 8px}
+#dtr_bulk .bkwrap input[type=checkbox]{width:auto}

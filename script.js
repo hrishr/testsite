@@ -87,12 +87,15 @@ const LEAVES = [["T", "Tardiness / Undertime"], ["A", "Absent"], ["VL", "Vacatio
 const phOf = c => !c ? "" : c === "T" ? "0-0-0" : "0"; // T = days-hours-minutes, the others = days
 /* ---- DTR summaries stored by the DTR Calculator: picking T in Particulars takes the minutes of that month from them ---- */
 const dtrCache = {}; // year -> stored summaries
+let dtrNames = null; // corrected DTR names: printed name (sorted words) -> corrected name
+async function loadDtrNames() { if (dtrNames) return dtrNames; dtrNames = {}; try { (await db.collection("dtrNames").get()).docs.forEach(d => { const v = d.data(); if (v.key) dtrNames[v.key] = v.to; }); } catch (e) {} return dtrNames; }
 const nameWords = t => norm(String(t || "").replace(/\([^)]*\)/g, " ")).split(" ").filter(w => w.length > 1);
 async function loadDtrYear(y) { return dtrCache[y] || (dtrCache[y] = (await db.collection("dtrSummaries").where("year", "==", y).get()).docs.map(d => ({id: d.id, ...d.data()}))); }
 async function dtrFor(card, y, mi) { // stored summary of this employee for the month (matched by name), or null
   const p = String(card.name || "").split(","), cw = [...nameWords(p[0]), ...nameWords(p[1])], mm = String(mi + 1).padStart(2, "0");
   if (cw.length < 2 && !card.empId) return null;
-  for (const d of await loadDtrYear(y)) { const dw = new Set(d.words || []), idHit = card.empId && d.empId && String(card.empId).toLowerCase() === String(d.empId).toLowerCase(); if ((idHit || cw.every(w => dw.has(w))) && d.months && d.months[mm]) return d.months[mm]; }
+  const nm = await loadDtrNames();
+  for (const d of await loadDtrYear(y)) { const to = nm[nameWords(d.name).slice().sort().join(" ")], tw = new Set(nameWords(to || "")), tagged = to !== undefined && cw.length >= 2 && cw.every(w => tw.has(w)); const dw = new Set(d.words || []), idHit = tagged || card.empId && d.empId && String(card.empId).toLowerCase() === String(d.empId).toLowerCase(); if ((idHit || cw.every(w => dw.has(w))) && d.months && d.months[mm]) return d.months[mm]; }
   return null;
 }
 const cardNote = t => { $("msg").textContent = t; setTimeout(() => { if ($("msg").textContent === t) $("msg").textContent = ""; }, 7000); };

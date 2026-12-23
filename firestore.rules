@@ -27,6 +27,11 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // corrected DTR names (a DTR with a wrong spelling is tagged to the right name next time): admins only
+    match /dtrNames/{id} {
+      allow read, write: if admin();
+    }
+
     // admin list: only the super admin manages it; each user can check their own entry
     match /admins/{email} {
       allow get: if cbsua() && request.auth.token.email == email;

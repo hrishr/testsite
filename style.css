@@ -487,3 +487,5 @@ table.yrs td{text-align:right}table.yrs td:first-child{text-align:left}
 .bkwrap{max-height:44vh;overflow:auto;margin:10px 0;border:1px solid #cfe2cc;border-radius:8px}
 .bkwrap table.lst{min-width:0;width:100%}.bkwrap td,.bkwrap th{text-align:left;padding:6px 8px}
 #dtr_bulk .bkwrap input[type=checkbox]{width:auto}
+
+.bkwrap thead th{position:sticky;top:0;z-index:3;background:#e8f3e5;box-shadow:0 1px 0 #cfe2cc}

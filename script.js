@@ -112,6 +112,10 @@ async function pullDtr(tr) {
   g("part").value = `${Math.floor(m / 480)}-${Math.floor((m % 480) / 60)}-${m % 60}`;
   autoAbs(tr); calc(); scheduleSave(); cardNote(`Tardiness of ${MONTHS[mi]} ${c.year} taken from the stored DTR: ${g("part").value}`);
 }
+function insertAbove(tr) { // the "+" on the table line: a new empty row above this row
+  const nr = addRow(); $("rows").insertBefore(nr, tr); calc(); applyRole(); scheduleSave();
+  nr.querySelector('[data-k="month"]').focus();
+}
 function addRow(d = {}) {
   const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
   const opts = '<option value="">--</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");
@@ -119,7 +123,7 @@ function addRow(d = {}) {
   const cell = k => /Earn$/.test(k) // Earned: "+" until credit is added
     ? `<td class="ea${d[k] ? "" : " empty"}"><button type="button" class="plus" title="Add earned credit">+</button><input data-k="${k}" value="${esc(d[k])}"></td>`
     : `<td><input data-k="${k}" value="${esc(d[k])}" ${/Bal$/.test(k) ? 'class="bal"' : ""}></td>`;
-  tr.innerHTML = `<td><div class="per2"><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></div></td>` +
+  tr.innerHTML = `<td><button type="button" class="ins" title="Insert a row above">+</button><div class="per2"><select data-k="month">${opts}</select><input data-k="range" value="${esc(d.range)}" placeholder="1-31"></div></td>` +
     `<td><div class="pc${d.partCode ? " on" : ""}"><select data-k="partCode">${lopts}</select><span class="br">[</span><input data-k="part" value="${esc(d.part)}" placeholder="${phOf(d.partCode)}"><span class="br">]</span></div></td>` +
     F.slice(4).map(cell).join("") +
     `<td class="np"><button type="button" class="x" title="Delete row">&times;</button></td>`;
@@ -128,6 +132,7 @@ function addRow(d = {}) {
   const expand = () => [...sel.options].forEach(o => o.textContent = o.value ? `${o.value} - ${o.dataset.n}` : "");
   sel.addEventListener("focus", expand); sel.addEventListener("blur", shorten); sel.addEventListener("change", () => setTimeout(shorten, 0));
   tr.querySelector(".x").onclick = () => { tr.remove(); calc(); scheduleSave(); };
+  tr.querySelector(".ins").onclick = () => insertAbove(tr);
   tr.querySelectorAll(".plus").forEach(b => b.onclick = () => { // add the earned credit (partial in the 1st month of service)
     const inp = b.parentElement.querySelector("input"), r = tr.querySelector('[data-k="range"]').value;
     const v = (r && earnedFor(r, MONTHS.indexOf(tr.querySelector('[data-k="month"]').value))) || "1.250";
@@ -194,6 +199,7 @@ function calc() { // balance = previous balance + earned - absence with pay
       g(b).value = f3(v); return v;
     };
     ["vEarn", "sEarn"].forEach(k => { const el = g(k); el.parentElement.classList.toggle("empty", el.value === ""); });
+    tr.classList.toggle("isfwd", i === 0 && !g("vEarn").value && !g("vAbsW").value && !g("sEarn").value && !g("sAbsW").value && (g("vBal").value !== "" || g("sBal").value !== ""));
     pv = run(pv, "vEarn", "vAbsW", "vBal");
     ps = run(ps, "sEarn", "sAbsW", "sBal");
   });

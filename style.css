@@ -489,3 +489,13 @@ table.yrs td{text-align:right}table.yrs td:first-child{text-align:left}
 #dtr_bulk .bkwrap input[type=checkbox]{width:auto}
 
 .bkwrap thead th{position:sticky;top:0;z-index:3;background:#e8f3e5;box-shadow:0 1px 0 #cfe2cc}
+
+/* "+" on the table line: insert a row between two rows (or above the first one) */
+#cardPanel .scroll{padding-left:16px}
+#cardTable td:first-child{position:relative}
+#cardTable .ins{position:absolute;left:-13px;top:-11px;z-index:6;width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid var(--g1);background:#fff;color:var(--g1);font:700 16px/1 inherit;cursor:pointer;opacity:0;transition:opacity .12s}
+#cardTable tr:hover .ins,#cardTable .ins:focus{opacity:1}
+#cardTable .ins:hover{background:var(--g1);color:#fff}
+#cardTable tr.isfwd .ins,.viewer .ins{display:none}
+@media (hover:none){#cardTable .ins{opacity:.75}}
+@media print{.ins{display:none!important}#cardPanel .scroll{padding-left:0}}

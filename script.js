@@ -116,6 +116,18 @@ function insertAbove(tr) { // the "+" on the table line: a new empty row above t
   const nr = addRow(); $("rows").insertBefore(nr, tr); calc(); applyRole(); scheduleSave();
   nr.querySelector('[data-k="month"]').focus();
 }
+let hotRow = null; // the "+" is shown only while the pointer is on the line above a row (not for the whole row)
+const setHot = tr => { if (hotRow === tr) return; if (hotRow) hotRow.classList.remove("lnhot"); hotRow = tr; if (tr) tr.classList.add("lnhot"); };
+(() => {
+  const box = document.querySelector("#cardPanel .scroll");
+  box.addEventListener("mousemove", e => {
+    if (e.target.closest && e.target.closest(".ins")) return;            // keep it while the pointer is on the + itself
+    let near = null;
+    for (const tr of $("rows").rows) { const top = tr.getBoundingClientRect().top; if (Math.abs(e.clientY - top) <= (tr === hotRow ? 12 : 6)) { near = tr; break; } }
+    setHot(near);
+  });
+  box.addEventListener("mouseleave", () => setHot(null));
+})();
 function addRow(d = {}) {
   const tr = document.createElement("tr"), esc = v => (v ?? "").toString().replace(/"/g, "&quot;");
   const opts = '<option value="">--</option>' + MONTHS.map(m => `<option${d.month === m ? " selected" : ""}>${m}</option>`).join("");

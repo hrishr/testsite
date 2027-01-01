@@ -45,7 +45,10 @@ async function post(i){ // adds (or updates) the "T d-h-m" line of that month on
   const at=rows.findIndex(x=>x.month===mon&&x.partCode==="T");
   if(at>=0)Object.assign(rows[at],{part,vAbsW:eq});
   else{verb="added";const t={month:mon,range:"1-"+days(mi,y),partCode:"T",part,vEarn:"",vAbsW:eq,vBal:"",vAbsWo:"",sEarn:"",sAbsW:"",sBal:"",sAbsWo:"",action:""};
-    const e=rows.findIndex(x=>x.month===mon&&(x.vEarn||x.sEarn));if(e>=0)rows.splice(e,0,t);else rows.push(t)}
+    let e=rows.findIndex(x=>x.month===mon&&(x.vEarn||x.sEarn)); // before the earned row of that month
+    if(e<0)e=rows.findIndex(x=>x.month===mon);                  // or before any other row of that month
+    if(e<0)e=rows.findIndex(x=>MONTHS.indexOf(x.month)>mi);     // otherwise in date order: before the first later month
+    if(e>=0)rows.splice(e,0,t);else rows.push(t)}
   recalcRows(rows);
   const idv=idOf(r.name),upd0={rows,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.email};if(idv&&!card.empId)upd0.empId=idv.toUpperCase();
   await col.doc(card.id).update(upd0);
